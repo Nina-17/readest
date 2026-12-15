@@ -101,6 +101,10 @@ jobs:
 
   # D-09, D-10: unsigned IPA for LiveContainer, which signs it on the device.
   ios:
+    # Off until GitHub runners ship Xcode 27: tauri-plugin-native-bridge uses
+    # FoundationModels APIs missing from Xcode 26.6 (run 49520342628). Build
+    # the IPA locally meanwhile (docs/design/2026-12-15-personal-fork-plan.md).
+    if: false
     needs: version
     runs-on: macos-latest
     timeout-minutes: 90
