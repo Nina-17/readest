@@ -102,8 +102,8 @@ jobs:
   # D-09, D-10: unsigned IPA for LiveContainer, which signs it on the device.
   ios:
     needs: version
-    runs-on: macos-latest
-    timeout-minutes: 90
+    runs-on: macos-15-intel # arm64 runners kept timing out in the queue
+    timeout-minutes: 150
     permissions:
       contents: write
     env:
