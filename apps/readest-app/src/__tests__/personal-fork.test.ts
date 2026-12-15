@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getBookContextMenuItemIds } from '@/app/library/utils/libraryUtils';
 import { isTTSCacheAllowed } from '@/utils/access';
-import { hideOfficialServices } from '@/utils/personal';
+import { hideOfficialAccount, hideOfficialServices } from '@/utils/personal';
 import { Book } from '@/types/book';
 
 const book: Book = {
@@ -27,6 +27,20 @@ describe('personal fork switch', () => {
     vi.stubEnv('SELF_HOSTED', '');
     vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', '');
     expect(hideOfficialServices()).toBe(false);
+  });
+
+  // D-14: the apps sign in to the official account; the self-hosted web build
+  // would call its own server, so it keeps sign-in and Readest Cloud hidden.
+  it('hides the official account only on the self-hosted web build', () => {
+    vi.stubEnv('SELF_HOSTED', 'true');
+    vi.stubEnv('NEXT_PUBLIC_APP_PLATFORM', 'web');
+    expect(hideOfficialAccount()).toBe(true);
+    vi.stubEnv('NEXT_PUBLIC_APP_PLATFORM', 'tauri');
+    expect(hideOfficialAccount()).toBe(false);
+    vi.stubEnv('SELF_HOSTED', '');
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', '');
+    vi.stubEnv('NEXT_PUBLIC_APP_PLATFORM', 'web');
+    expect(hideOfficialAccount()).toBe(false);
   });
 
   it('drops Share Book from the book context menu when self-hosted', () => {

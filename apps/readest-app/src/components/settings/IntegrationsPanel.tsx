@@ -88,7 +88,7 @@ import DataFlowPage from './integrations/DataFlowPage';
 import { useFlowConnectors, useFlowState } from './integrations/useFlowConnectors';
 import SubPageHeader from './SubPageHeader';
 import { BoxedList, NavigationRow, SectionTitle, SettingLabel, Tips } from './primitives';
-import { hideOfficialServices } from '@/utils/personal';
+import { hideOfficialAccount, hideOfficialServices } from '@/utils/personal';
 
 type SubPage =
   | 'kosync'
@@ -799,7 +799,7 @@ const IntegrationsPanel: React.FC = () => {
             role='group'
             aria-label={_('Cloud sync providers')}
           >
-            {!hideOfficialServices() && (
+            {!hideOfficialAccount() && (
               <CloudProviderRow
                 icon={RiCloudFill}
                 title={_('Readest Cloud')}
