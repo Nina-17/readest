@@ -1,6 +1,7 @@
 # Personal fork (Nina-17/readest) only. See docs/design/2026-12-15-personal-fork.md
 # (D-07, D-11): every push to main gets one build number, <app version>-<n>,
-# used for the web image tag and the unsigned iOS IPA release (D-09, D-10).
+# used for the web image tag and the release holding the unsigned iOS IPA
+# (D-09, D-10) and the ad-hoc signed macOS app.
 name: Personal build
 
 on:
@@ -171,10 +172,70 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
+        run: bash .github/personal-release.sh "$TAG" "${{ steps.ipa.outputs.path }}"
+
+  # Desktop build for Mason's Mac: Apple Silicon only, ad-hoc signed (no
+  # Developer ID), in-app updater off so it never offers the official build.
+  macos:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      NEXT_PUBLIC_SELF_HOSTED: 'true'
+      NEXT_PUBLIC_DISABLE_UPDATER: 'true'
+      SENTRY_DSN: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Blank PostHog
         run: |
-          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${{ steps.ipa.outputs.path }}" --clobber -R "$GITHUB_REPOSITORY"
-          else
-            gh release create "$TAG" "${{ steps.ipa.outputs.path }}" -R "$GITHUB_REPOSITORY" \
-              --title "$TAG" --notes "Unsigned IPA for LiveContainer. Web image: \`ghcr.io/nina-17/readest:$TAG\`. Commit ${GITHUB_SHA}."
+          sed -i '' -E 's/^(NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*)=.*/\1=/' apps/readest-app/.env
+          if grep -qE '^NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*=.+' apps/readest-app/.env; then
+            echo "PostHog key still set" >&2; exit 1
           fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - run: pnpm --filter @readest/readest-app setup-vendors
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          key: personal-macos
+
+      - name: Build (ad-hoc signed)
+        working-directory: apps/readest-app
+        run: >-
+          pnpm tauri build --ci --target aarch64-apple-darwin --bundles app
+          --config '{"bundle":{"createUpdaterArtifacts":false,"macOS":{"signingIdentity":"-"}}}'
+
+      - name: Package
+        id: zip
+        run: |
+          app=$(find . -path '*/aarch64-apple-darwin/release/bundle/macos/*.app' -maxdepth 7 -type d -prune | head -1)
+          [ -n "$app" ] || { echo "no .app found" >&2; exit 1; }
+          codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier' || true
+          out="$RUNNER_TEMP/Readest-${{ needs.version.outputs.tag }}-macos-arm64.zip"
+          ditto -c -k --keepParent "$app" "$out"
+          ls -lh "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: bash .github/personal-release.sh "$TAG" "${{ steps.zip.outputs.path }}"
