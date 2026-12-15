@@ -33,12 +33,21 @@
    - 核实待议项：藏掉云图标后，WebDAV 上有、本地没有的书怎么取。
 5. 补丁是一个（或几个）独立提交，提交信息写明来自哪条决策。
 
-## 第 3 步　网页镜像工作流 `personal-web-image.yml`（D-07、D-11）
+## 第 3 步　网页镜像工作流 `personal-build.yml`（D-07、D-11）✅
 
 1. 触发：`main` 推送、手动。只编 `linux/amd64`，用上游的 `Dockerfile`。
 2. 构建前在 CI 里把 `apps/readest-app/.env` 中的 PostHog 变量置空（只改 CI 工作区，不提交）。
 3. 标签：`<package.json 版本>-<序号>` 和 `sha-xxx`，推到 `ghcr.io/nina-17/readest`；包设为公开，kaede 拉取不用登录。
 4. 验证：手动跑一次，在 kaede 上 `docker pull` 能拉到，本地起一次确认首页 200、入口已藏。
+
+完成（2026-12-15，提交 65ae42e1c，运行 49488990446，约 13 分钟）。和计划的出入：
+
+- 文件名改成 `personal-build.yml`：版本号单独一个 job（`version`），镜像是 `web` job。第 4 步的 iOS 作为同一工作流的另一个 job 加进来，自然和镜像同号（D-11），不用两个工作流去抢号。
+- 编号存成 git tag（`0.12.26-1`），同一提交重跑沿用原号。
+- 构建缓存用 `type=gha`，不在 ghcr 里留 buildcache 标签。
+- 包不用手动设公开：它通过 `org.opencontainers.image.source` 关联到公开仓库，继承了公开可见性，匿名能拉。
+
+验证：kaede 上匿名 `docker pull ghcr.io/nina-17/readest:0.12.26-1` 成功；临时容器只绑 127.0.0.1，`/library` 返回 200，`SELF_HOSTED=true`；前端包里官方 PostHog key（base64 和解码后）出现 0 次，上游 0.12.26 镜像里是 2 个文件；通过 SSH 隧道打开，设置菜单第一项是「Fullscreen」，没有登录、云文件传输、下载、升级。临时容器、镜像、隧道已清理，在用的 `readest-readest-1` 没动。
 
 ## 第 4 步　iOS 工作流 `personal-ios.yml`（D-09、D-10、D-11）
 
@@ -56,12 +65,16 @@
 3. 冲突或失败时让工作流失败（GitHub 默认会发失败邮件），日志里写明冲突的文件。
 4. 验证：手动跑一次。没有新版本时应该直接退出；用一个旧 tag 做一次演练（在临时分支上）。
 
-## 第 6 步　停用上游工作流（D-07）
+## 第 6 步　停用上游工作流（D-07）✅（随第 3 步完成）
 
 2026-12-15 实测：fork 里的上游工作流**没触发过就没注册**，`gh workflow disable` 对没注册的返回 404；关掉 Actions 再推 main、推临时分支，都不会注册。所以第 2 步的 3 个提交是在**关掉 Actions 的情况下**推到 main 的（没有任何运行），之后已重新打开 Actions。
 改为在第 3 步第一次带 `personal-*` 工作流推 main 时处理：推送后立刻取消上游工作流的运行（docker-image、codeql、pull-request、scorecard、nix-build、vercel-merge 会因 push 到 main 触发），再逐个 `gh workflow disable`。spike 留下的两个工作流记录已停用。
 
 `gh workflow disable` 停用上游自带的工作流，只留 `personal-*`。列出停用清单记进设计文档。
+
+2026-12-15 随第 3 步推送完成。已停用（disabled_manually）：codeql、docker-image、nix-build、pull-request、scorecard、vercel-merge，以及 spike-pusher、spike-target。这次推送触发的上游运行：Nix、PR checks、CodeQL 被取消；docker-image 在构建步骤失败（merge 被跳过，没推任何镜像）；vercel-merge 因没有凭据失败；scorecard 只跑了扫描（成功，无副作用）。
+
+还没注册、因此没停用的：android-e2e、nightly、nix-update-inputs、release、try-appimage、upload-to-r2、nix-deps-check、pr-gate。它们靠定时、手动、PR 或 release 触发，push main 不会触发；fork 里的定时工作流 GitHub 默认不跑。以后若在 Actions 页面出现，再逐个 disable。
 
 ## 第 7 步　kaede 切换到 fork 镜像（kaede 运维规则，需 Mason 同意）
 
