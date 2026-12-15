@@ -156,6 +156,11 @@ jobs:
           pnpm tauri ios init --ci
           git checkout -- src-tauri/gen/apple
           cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/
+          # project.yml has no `info:` for the app target, so init skips this one.
+          p=src-tauri/gen/apple/Readest_iOS/Info.plist
+          if [ ! -f "$p" ]; then
+            sed "s/0\.0\.0/$(jq -r .version package.json)/g" ../../.github/personal-ios-Info.plist > "$p"
+          fi
           git status --short --ignored src-tauri/gen/apple | head -40
 
       - name: Build (unsigned)
