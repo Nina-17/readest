@@ -1,0 +1,99 @@
+# Personal fork (Nina-17/readest) only. See docs/design/2026-12-15-personal-fork.md
+# (D-07, D-11): every push to main gets one build number, <app version>-<n>,
+# used for the web image tag (and the iOS release, added in step 4).
+name: Personal build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: personal-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/nina-17/readest
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Pick or reuse the build number
+        id: tag
+        run: |
+          git fetch --quiet --tags --force origin
+          ver=$(jq -r .version apps/readest-app/package.json)
+          re="^${ver//./\\.}-[0-9]+$"
+          # A re-run on the same commit keeps its number.
+          tag=$(git tag --points-at HEAD | { grep -E "$re" || true; } | head -1)
+          if [ -z "$tag" ]; then
+            last=$(git tag --list "${ver}-*" | { grep -E "$re" || true; } | sed "s/^${ver}-//" | sort -n | tail -1)
+            tag="${ver}-$(( ${last:-0} + 1 ))"
+            git tag "$tag"
+            git push --quiet origin "refs/tags/$tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Build number: \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      # D-01: no telemetry. The committed .env carries the default PostHog
+      # project; blank it in this checkout only.
+      - name: Blank PostHog
+        run: |
+          sed -i -E 's/^(NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*)=.*/\1=/' apps/readest-app/.env
+          if grep -qE '^NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*=.+' apps/readest-app/.env; then
+            echo "PostHog key still set" >&2; exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          target: production-stage
+          platforms: linux/amd64
+          build-args: NEXT_PUBLIC_APP_PLATFORM=web
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.version.outputs.tag }}
+          tags: |
+            ${{ env.IMAGE }}:${{ needs.version.outputs.tag }}
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          push: true
+
+      - name: Summary
+        run: |
+          echo "Image: \`${IMAGE}:${{ needs.version.outputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
