@@ -25,6 +25,7 @@ import { useCloudSyncStatus } from '@/hooks/useCloudSyncStatus';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { useTransferQueue } from '@/hooks/useTransferQueue';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
+import { hideOfficialServices } from '@/utils/personal';
 import { canToggleFullScreen, tauriHandleSetAlwaysOnTop, toggleFullScreen } from '@/utils/window';
 import { setAboutDialogVisible } from '@/components/AboutWindow';
 import { setMigrateDataDirDialogVisible } from '@/app/library/components/MigrateDataWindow';
@@ -364,24 +365,28 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
           </ul>
         </MenuItem>
       ) : (
-        <MenuItem label={_('Sign In')} Icon={PiUserCircle} onClick={handleUserLogin}></MenuItem>
+        !hideOfficialServices() && (
+          <MenuItem label={_('Sign In')} Icon={PiUserCircle} onClick={handleUserLogin}></MenuItem>
+        )
       )}
 
-      <MenuItem
-        label={_('Cloud File Transfers')}
-        Icon={MdCloudSync}
-        description={
-          hasActiveTransfers
-            ? _('{{activeCount}} active, {{pendingCount}} pending', {
-                activeCount: stats.active,
-                pendingCount: stats.pending,
-              })
-            : stats.failed > 0
-              ? _('{{failedCount}} failed', { failedCount: stats.failed })
-              : ''
-        }
-        onClick={openTransferQueue}
-      />
+      {!hideOfficialServices() && (
+        <MenuItem
+          label={_('Cloud File Transfers')}
+          Icon={MdCloudSync}
+          description={
+            hasActiveTransfers
+              ? _('{{activeCount}} active, {{pendingCount}} pending', {
+                  activeCount: stats.active,
+                  pendingCount: stats.pending,
+                })
+              : stats.failed > 0
+                ? _('{{failedCount}} failed', { failedCount: stats.failed })
+                : ''
+          }
+          onClick={openTransferQueue}
+        />
+      )}
       {isTauriAppPlatform() && (
         <MenuItem
           label={_('Auto Import on File Open')}
@@ -478,10 +483,12 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
         </ul>
       </MenuItem>
       <hr aria-hidden='true' className='border-base-200 my-1' />
-      {user && userProfilePlan === 'free' && (
+      {user && userProfilePlan === 'free' && !hideOfficialServices() && (
         <MenuItem label={_('Upgrade to Readest Premium')} onClick={handleUpgrade} />
       )}
-      {isWebAppPlatform() && <MenuItem label={_('Download Readest')} onClick={downloadReadest} />}
+      {isWebAppPlatform() && !hideOfficialServices() && (
+        <MenuItem label={_('Download Readest')} onClick={downloadReadest} />
+      )}
       <MenuItem label={_('About Readest')} onClick={showAboutReadest} />
     </Menu>
   );

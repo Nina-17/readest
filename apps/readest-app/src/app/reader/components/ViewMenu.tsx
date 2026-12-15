@@ -10,6 +10,7 @@ import { MdRemove, MdAdd, MdContrast } from 'react-icons/md';
 import { MdSync, MdSyncProblem } from 'react-icons/md';
 import { IoMdExpand } from 'react-icons/io';
 import { IoShareOutline } from 'react-icons/io5';
+import { hideOfficialServices } from '@/utils/personal';
 import { setReadingStatsDialogVisible } from '@/components/stats/ReadingStatsDialog';
 import { setVocabularyDialogVisible } from '@/components/vocabulary/VocabularyDialog';
 import { TbArrowAutofitWidth } from 'react-icons/tb';
@@ -640,7 +641,9 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
       <MenuItem label={_('Settings')} Icon={PiGear} onClick={openSettingsDialog} />
       <hr aria-hidden='true' className='border-base-300 my-1' />
 
-      <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      {!hideOfficialServices() && (
+        <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      )}
     </Menu>
   );
 };

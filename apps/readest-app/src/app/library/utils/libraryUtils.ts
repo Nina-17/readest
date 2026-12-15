@@ -1,4 +1,5 @@
 import { Book, BooksGroup, ReadingStatus } from '@/types/book';
+import { hideOfficialServices } from '@/utils/personal';
 import {
   LibraryGroupByType,
   LibrarySecondarySortByType,
@@ -1427,7 +1428,7 @@ export const getBookContextMenuItemIds = (
     if (!book.uploadedAt && book.downloadedAt) ids.push('upload');
     // Share is offered for any local-or-uploaded book; the dialog uploads first
     // if the book hasn't been pushed yet.
-    if (book.downloadedAt || book.uploadedAt) ids.push('share');
+    if ((book.downloadedAt || book.uploadedAt) && !hideOfficialServices()) ids.push('share');
     // LocalSend needs the file on this device; cloud-only books are excluded.
     if (opts?.localSend && (book.downloadedAt || book.filePath)) ids.push('sendNearby');
   }

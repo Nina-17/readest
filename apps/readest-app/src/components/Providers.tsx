@@ -46,6 +46,7 @@ import { upgradeToKeychainIfAvailable } from '@/libs/crypto/passphrase';
 import { cryptoSession } from '@/libs/crypto/session';
 import { useAppLockStore } from '@/store/appLockStore';
 import { initSettingsSync } from '@/services/sync/replicaSettingsSync';
+import { hideOfficialServices } from '@/utils/personal';
 
 // One-time, on first launch after this feature ships, decide how to handle
 // PostHog telemetry for the current install:
@@ -176,7 +177,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
           appService,
           settings,
           isNewUser: !hadSettingsFile,
-          onShowPrompt: () => setShowTelemetryConsent(true),
+          onShowPrompt: () => !hideOfficialServices() && setShowTelemetryConsent(true),
         });
         // Consent is final now, so PostHog may start.
         initPostHog();

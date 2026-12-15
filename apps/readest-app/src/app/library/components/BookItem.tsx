@@ -17,6 +17,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useResponsiveSize } from '@/hooks/useResponsiveSize';
 import { LibraryCoverFitType, LibraryViewModeType } from '@/types/settings';
 import { navigateToLogin } from '@/utils/nav';
+import { hideOfficialServices } from '@/utils/personal';
 import { isReadestCloudStorageActive } from '@/services/sync/cloudSyncProvider';
 import { isFeedBook } from '@/services/rss/feedBookUrl';
 import { isAudiobook } from '@/utils/audiobook';
@@ -354,7 +355,7 @@ const BookItem: React.FC<BookItemProps> = ({
                       className='show-cloud-button -m-2 p-2'
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={() => {
-                        if (!user) {
+                        if (!user && !hideOfficialServices()) {
                           navigateToLogin(router);
                           return;
                         }
