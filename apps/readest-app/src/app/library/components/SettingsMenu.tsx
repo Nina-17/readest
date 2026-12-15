@@ -401,7 +401,9 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
           onClick={toggleOpenLastBooks}
         />
       )}
-      <hr aria-hidden='true' className='border-base-200 my-1' />
+      {(user || !hideOfficialServices() || isTauriAppPlatform()) && (
+        <hr aria-hidden='true' className='border-base-200 my-1' />
+      )}
       {appService?.hasWindow && (
         <MenuItem
           label={_('Open Book in New Window')}

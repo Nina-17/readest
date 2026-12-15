@@ -19,7 +19,6 @@
 - 同类入口一起藏：阅读器「视图」菜单里的「分享书」、空书库页的「登录以同步书库」。
 - 遥测弹窗：不弹；PostHog 层面保持 opt-out。
 - 没动的登录跳转：其余都在 Premium 判断后面（SELF_HOSTED 下走不到），或属于官方账号功能（Readest Voice 试听、Discord 状态，后者只在桌面版）。
-- 已知小瑕疵：网页版设置菜单顶部多出一条分隔线（上面的项都藏了）。
 
 验证：`pnpm test` 全部通过（1538 个文件；本机 Node 26 需 `NODE_OPTIONS=--no-experimental-webstorage`，且先跑 `pnpm setup-vendors`）；`pnpm lint` 通过（3 条提示都在没改的文件里）；新测试在补丁前因断言失败（`expected [...] to not include 'share'`）。`pnpm dev-web` 下 SELF_HOSTED 开/关各看了书库菜单、空书库页、设置→集成，开时入口都不见，关时和上游一致。没在 App 里看（第 4 步出 IPA 后再看）。
 
