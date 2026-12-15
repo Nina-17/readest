@@ -76,7 +76,8 @@ pnpm --filter @readest/readest-app setup-vendors
 cd apps/readest-app
 sed -i '' -E 's/^(NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*)=.*/\1=/' .env
 pnpm tauri ios init --ci && git checkout -- src-tauri/gen/apple
-cp src-tauri/icons/ios/*.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/
+s=src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset && rm -f $s/*
+cp src-tauri/icons/ios/AppIcon-512@2x.png ../../.github/personal-ios-AppIcon/* $s/
 sed "s/0\.0\.0/$(jq -r .version package.json)/g" ../../.github/personal-ios-Info.plist > src-tauri/gen/apple/Readest_iOS/Info.plist
 NEXT_PUBLIC_SELF_HOSTED=true SENTRY_DSN= CI=true pnpm tauri ios build --ci --no-sign
 # 产物：src-tauri/gen/apple/build/arm64/Readest.ipa，改名后用 .github/personal-release.sh 上传到同号 Release
