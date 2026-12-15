@@ -15,3 +15,6 @@ export const hideOfficialServices = (): boolean => isSelfHosted();
  * own server, so it hides them (D-14).
  */
 export const hideOfficialAccount = (): boolean => isSelfHosted() && isWebAppPlatform();
+
+/** Shown on the Account page in place of the official plan name. */
+export const PERSONAL_SIGNATURE = "Nina's Readest";

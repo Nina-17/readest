@@ -1,6 +1,7 @@
 import { PiUserCircle } from 'react-icons/pi';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PlanDetails } from '../utils/plan';
+import { hideOfficialServices, PERSONAL_SIGNATURE } from '@/utils/personal';
 import UserAvatar from '@/components/UserAvatar';
 
 interface UserInfoProps {
@@ -34,13 +35,15 @@ const UserInfo: React.FC<UserInfoProps> = ({ avatarUrl, userFullName, userEmail,
       </div>
 
       <div className='grow text-center md:text-start'>
-        <h2 className='text-base-content text-xl font-bold md:text-2xl'>{userFullName}</h2>
+        {userFullName && (
+          <h2 className='text-base-content text-xl font-bold md:text-2xl'>{userFullName}</h2>
+        )}
         <p className='text-base-content/60'>{userEmail}</p>
         <div className='mt-3'>
           <span
             className={`inline-block rounded-full px-3 py-1 text-sm font-medium ${planDetails.color}`}
           >
-            {_(planDetails.name)}
+            {hideOfficialServices() ? PERSONAL_SIGNATURE : _(planDetails.name)}
           </span>
         </div>
       </div>
