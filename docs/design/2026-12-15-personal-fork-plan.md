@@ -58,6 +58,9 @@
 
 ## 第 6 步　停用上游工作流（D-07）
 
+2026-12-15 实测：fork 里的上游工作流**没触发过就没注册**，`gh workflow disable` 对没注册的返回 404；关掉 Actions 再推 main、推临时分支，都不会注册。所以第 2 步的 3 个提交是在**关掉 Actions 的情况下**推到 main 的（没有任何运行），之后已重新打开 Actions。
+改为在第 3 步第一次带 `personal-*` 工作流推 main 时处理：推送后立刻取消上游工作流的运行（docker-image、codeql、pull-request、scorecard、nix-build、vercel-merge 会因 push 到 main 触发），再逐个 `gh workflow disable`。spike 留下的两个工作流记录已停用。
+
 `gh workflow disable` 停用上游自带的工作流，只留 `personal-*`。列出停用清单记进设计文档。
 
 ## 第 7 步　kaede 切换到 fork 镜像（kaede 运维规则，需 Mason 同意）
