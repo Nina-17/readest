@@ -1,6 +1,6 @@
 # Personal fork (Nina-17/readest) only. See docs/design/2026-12-15-personal-fork.md
 # (D-07, D-11): every push to main gets one build number, <app version>-<n>,
-# used for the web image tag (and the iOS release, added in step 4).
+# used for the web image tag and the unsigned iOS IPA release (D-09, D-10).
 name: Personal build
 
 on:
@@ -97,3 +97,84 @@ jobs:
       - name: Summary
         run: |
           echo "Image: \`${IMAGE}:${{ needs.version.outputs.tag }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # D-09, D-10: unsigned IPA for LiveContainer, which signs it on the device.
+  ios:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      NEXT_PUBLIC_SELF_HOSTED: 'true'
+      SENTRY_DSN: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Blank PostHog
+        run: |
+          sed -i '' -E 's/^(NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*)=.*/\1=/' apps/readest-app/.env
+          if grep -qE '^NEXT_PUBLIC_DEFAULT_POSTHOG_[A-Z0-9_]*=.+' apps/readest-app/.env; then
+            echo "PostHog key still set" >&2; exit 1
+          fi
+
+      - name: Pick the newest Xcode
+        run: |
+          xc=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xc"
+          xcodebuild -version
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - run: pnpm --filter @readest/readest-app setup-vendors
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          key: personal-ios
+
+      - name: Build (unsigned)
+        working-directory: apps/readest-app
+        run: pnpm tauri ios build --ci --no-sign
+
+      - name: Package IPA
+        id: ipa
+        working-directory: apps/readest-app
+        run: |
+          out="$RUNNER_TEMP/Readest-${{ needs.version.outputs.tag }}.ipa"
+          ipa=$(find src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          if [ -n "$ipa" ]; then
+            cp "$ipa" "$out"
+          else
+            app=$(find src-tauri/gen/apple/build -path '*Products/Applications/Readest.app' -type d | head -1)
+            [ -n "$app" ] || { echo "no .ipa or Readest.app found" >&2; find src-tauri/gen/apple/build -maxdepth 4; exit 1; }
+            stage="$RUNNER_TEMP/ipa"; mkdir -p "$stage/Payload"
+            cp -R "$app" "$stage/Payload/"
+            (cd "$stage" && zip -qry "$out" Payload)
+          fi
+          ls -lh "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.ipa.outputs.path }}" --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${{ steps.ipa.outputs.path }}" -R "$GITHUB_REPOSITORY" \
+              --title "$TAG" --notes "Unsigned IPA for LiveContainer. Web image: \`ghcr.io/nina-17/readest:$TAG\`. Commit ${GITHUB_SHA}."
+          fi
