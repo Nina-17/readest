@@ -47,6 +47,7 @@ afterEach(() => {
   cleanup();
   push.mockClear();
   auth.user = null;
+  vi.unstubAllEnvs();
 });
 
 describe('IntegrationsPanel premium cloud-sync rows', () => {
@@ -64,4 +65,13 @@ describe('IntegrationsPanel premium cloud-sync rows', () => {
     expect(push).toHaveBeenCalledTimes(1);
     expect(push.mock.calls[0]![0]).toMatch(/^\/user\?redirect=/);
   });
+});
+
+// Personal fork (Nina-17/readest): its builds lack the iCloud entitlement, so
+// the row could only ever say iCloud is unavailable.
+it('hides the iCloud row when self-hosted', () => {
+  vi.stubEnv('SELF_HOSTED', 'true');
+  render(<IntegrationsPanel />);
+  expect(screen.queryByRole('button', { name: 'iCloud' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'WebDAV' })).toBeTruthy();
 });

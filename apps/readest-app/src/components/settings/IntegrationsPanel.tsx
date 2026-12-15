@@ -886,7 +886,8 @@ const IntegrationsPanel: React.FC = () => {
                 toggleLabel={_('Sync with OneDrive')}
               />
             )}
-            {(appService?.isIOSApp || appService?.isMacOSApp) && (
+            {/* The personal fork's builds lack the iCloud entitlement (D-17). */}
+            {(appService?.isIOSApp || appService?.isMacOSApp) && !hideOfficialServices() && (
               <CloudProviderRow
                 icon={RiAppleLine}
                 title={_('iCloud')}

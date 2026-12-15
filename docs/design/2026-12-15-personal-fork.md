@@ -24,6 +24,7 @@
 | 10 | 哪些设备登录（免费账号限 3 台） | ✅ 已定 | D-14 |
 | 11 | 放回哪些入口、哪些继续藏 | ✅ 已定 | D-15 |
 | 12 | X-Ray、AI 语境词典用官方额度还是自配接口 | ✅ 已定 | D-16 |
+| 13 | 剩下的会员和官方额度内容（DeepL、Readest Voice、iCloud） | ✅ 已定 | D-17 |
 
 状态：○ 待议　▶ 进行中　⏸ 挂起　✅ 已定　✗ 已推翻/取消
 
@@ -275,6 +276,24 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 - **背景**：`SELF_HOSTED` 下代码直接跳过官方 AI（`contextProvider.ts`、`useAICredits.ts`），登录后也不会用官方每周免费额度。自配接口是 App 自带功能（设置 → 自定义翻译），SELF_HOSTED 下已解锁。
 - **结论**：用自配接口，不改代码。
 - **理由**：零改动、少一处和上游冲突；模型和费用自己定。提示词都在源码（翻译 `translators/custom/prompts.ts`，可在 App 里自定义；语境词典 `dictionaries/contextDictionary.ts`；X-Ray `xray/extract.ts`，写死）。
+
+### D-17 藏掉剩下的会员和官方额度内容
+<议题 #13 · 2026-12-16 · 决定者：用户>
+
+- **起因**：Mason 实际使用时看到：翻译源里有官方 DeepL，额度用完会提示升级；朗读语音标着 Plus/Pro；账户页显示「翻译字符」额度；iCloud 一直显示不可用。他的要求：「不想看到任何的会员相关的内容」。
+- **结论**：自用版里不再出现以下内容：
+  - 官方 DeepL 翻译源。自配的 DeepL key 仍可在 App 上添加。
+  - Readest Voice 整组语音，引擎也不再启动。
+  - 书籍详情页的「分享书籍」。
+  - 网页版的 Azure（Bing）和 Yandex：要登录才能用。
+  - 账户页的翻译字符额度。
+  - iCloud 同步这一项（签名没有 iCloud 权限，修不了）。
+- **翻译源顺序**：Google 排第一。原来存的 deepl 会退到第一个可用的源，这样就退到 Google，不退到 Bing。
+- **保留**：官方云同步存储额度（Mason：「6 不藏」）。
+- **审查**：子 agent 查过一遍误伤，发现的 1–5 已修。
+- **核对**：Anki、ABS 离线、LocalSend 配对、朗读离线下载等，在 `SELF_HOSTED` 下本来就已解锁，不用改。只修了一处：朗读离线下载没登录时误挂的 Premium 标记。
+- **暂缓**：选 Google 翻译偶尔显示 Bing 403，原因是切换翻译源时的竞态。Mason：「先忽略，再出现再说」。
+- **清单**：所有隐藏点见 `2026-12-16-personal-fork-hidden.md`。
 
 ## 待议 / 遗留问题
 

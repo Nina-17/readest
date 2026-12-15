@@ -14,6 +14,7 @@ vi.mock('@/services/ai/utils/httpFetch', () => ({ getAIFetch: () => vi.fn() }));
 vi.mock('@/utils/access', () => ({
   getSignedInToken: () => 'token',
   isCustomTTSAllowed: () => true,
+  isSelfHosted: () => false,
 }));
 
 const otherEngine = (name: string): TTSClient => ({

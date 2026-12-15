@@ -28,6 +28,7 @@ import { CachingProvider } from './providers/cache';
 import { ReadestVoiceProvider } from './providers/readest';
 import { OpenAICompatibleSpeechProvider } from './providers/openaiCompatible';
 import type { CustomTTSService } from '@/types/customTTS';
+import { hideOfficialServices } from '@/utils/personal';
 import { getSignedInToken, isCustomTTSAllowed } from '@/utils/access';
 import { SectionTimeline, TimelineSentence } from './SectionTimeline';
 import { estimateSentenceSeconds, hydrateProvisionalDurations } from './ttsDuration';
@@ -618,7 +619,10 @@ export class TTSController extends EventTarget {
     // Started together: each can take seconds (Edge synthesizes a probe
     // sentence, system TTS waits for its voices), and play waits on them all.
     // Results are still taken in priority order.
-    const readestReady = withinEngineTimeout(this.ttsReadestClient.init(), false);
+    // The personal fork lists no Readest voice, so it does not start the engine (D-17).
+    const readestReady = hideOfficialServices()
+      ? Promise.resolve(false)
+      : withinEngineTimeout(this.ttsReadestClient.init(), false);
     const customReady = withinEngineTimeout(this.ttsCustomClient.init(), false);
     const edgeReady = withinEngineTimeout(this.ttsEdgeClient.init(), false);
     const nativeReady = this.ttsNativeClient
@@ -2673,8 +2677,9 @@ export class TTSController extends EventTarget {
     const ttsNativeVoices = (await this.ttsNativeClient?.getVoices(lang)) ?? [];
     // Listed for every reader, the voices their plan lacks greyed out; hidden
     // only when there is no catalog (kill switch, offline).
+    // Every Readest voice needs a paid plan: the personal fork lists none (D-17).
     const ttsReadestVoices =
-      (await this.ttsReadestClient.getAllVoices()).length > 0
+      !hideOfficialServices() && (await this.ttsReadestClient.getAllVoices()).length > 0
         ? (await this.ttsReadestClient.getVoices(lang)).filter((group) => group.voices.length > 0)
         : [];
     // The picker is open: boot a GPU worker so the first window is warm, but

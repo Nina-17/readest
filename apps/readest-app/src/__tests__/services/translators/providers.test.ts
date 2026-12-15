@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
-import { isTauriAppPlatform } from '@/services/environment';
+import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import { initSimpleCC, runSimpleCC } from '@/utils/simplecc';
 
 // Mock environment module
 vi.mock('@/services/environment', () => ({
   isTauriAppPlatform: vi.fn(() => false),
+  isWebAppPlatform: vi.fn(() => false),
   getAPIBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
@@ -46,6 +47,7 @@ vi.mock('@/utils/simplecc', () => ({
 vi.mock('@/utils/access', () => ({
   getSubscriptionPlan: vi.fn(() => 'free'),
   getTranslationQuota: vi.fn(() => 1000),
+  isSelfHosted: () => process.env['SELF_HOSTED'] === 'true',
 }));
 
 const mockFetch = vi.fn();
@@ -1444,6 +1446,40 @@ describe('provider registry availability handling', () => {
     const { getTranslators } = await import('@/services/translators/providers');
     const names = getTranslators().map((t) => t.name);
     expect(names).toContain('yandex');
+  });
+
+  // Personal fork (Nina-17/readest): DeepL runs on the official server's
+  // daily quota, so a self-hosted build leaves it out.
+  it('leaves DeepL out of getTranslators() when self-hosted', async () => {
+    const { getTranslators } = await import('@/services/translators/providers');
+    vi.stubEnv('SELF_HOSTED', 'true');
+    const names = getTranslators().map((t) => t.name);
+    vi.unstubAllEnvs();
+    expect(names).not.toContain('deepl');
+    expect(names).toContain('google');
+    expect(getTranslators().map((t) => t.name)).toContain('deepl');
+  });
+
+  // A saved 'deepl' (the upstream default) falls back to the first available
+  // translator: Google, not Bing, which some networks refuse.
+  it('puts Google first when self-hosted', async () => {
+    const { getTranslators } = await import('@/services/translators/providers');
+    vi.stubEnv('SELF_HOSTED', 'true');
+    const first = getTranslators()[0]?.name;
+    vi.unstubAllEnvs();
+    expect(first).toBe('google');
+  });
+
+  // The self-hosted web build has no sign-in, so translators needing one go.
+  it('leaves sign-in translators out of the self-hosted web build', async () => {
+    const { getTranslators } = await import('@/services/translators/providers');
+    vi.stubEnv('SELF_HOSTED', 'true');
+    vi.mocked(isWebAppPlatform).mockReturnValue(true);
+    vi.mocked(isTauriAppPlatform).mockReturnValue(false);
+    const names = getTranslators().map((t) => t.name);
+    vi.mocked(isWebAppPlatform).mockReturnValue(false);
+    vi.unstubAllEnvs();
+    expect(names).toEqual(['google']);
   });
 
   it('requires authentication for yandex only in web builds', async () => {

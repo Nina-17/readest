@@ -21,6 +21,7 @@ import BookDetailEdit from './BookDetailEdit';
 import SourceSelector from './SourceSelector';
 import BookDetailPanel, { BookDetailHeader } from './BookDetailPanel';
 import Spinner from '../Spinner';
+import { hideOfficialServices } from '@/utils/personal';
 
 export interface BookDetailModalProps {
   book: Book;
@@ -395,7 +396,7 @@ const BookDetailModal: React.FC<BookDetailModalProps> = ({
           onDeleteLocalCopy={handleBookDeleteLocalCopy ? handleDeleteLocalCopy : undefined}
           onDownload={handleBookDownload ? handleRedownload : undefined}
           onUpload={handleBookUpload ? handleReupload : undefined}
-          onShare={handleShare}
+          onShare={hideOfficialServices() ? undefined : handleShare}
           onExport={handleBookExport}
           onDownloadOffline={
             handleBookOfflineDownload && isAbsOfflineCapable(book)

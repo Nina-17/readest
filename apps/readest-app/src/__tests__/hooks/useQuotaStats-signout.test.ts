@@ -24,6 +24,7 @@ vi.mock('@/utils/access', () => ({
   getTranslationPlanData: () => ({ plan: 'free', usage: 0, quota: 1000 }),
   getUserProfilePlan: () => 'purchase',
   getCustomizationPurchased: () => true,
+  isSelfHosted: () => process.env['SELF_HOSTED'] === 'true',
 }));
 
 import { useQuotaStats } from '@/hooks/useQuotaStats';
@@ -60,4 +61,15 @@ describe('useQuotaStats — sign-out clears the entitlement caches', () => {
     // rather than a render later.
     expect(result.current.customizationPurchased).toBe(false);
   });
+});
+
+// Personal fork (Nina-17/readest): the daily translation characters are the
+// official DeepL quota, which a self-hosted build no longer offers.
+it('lists only storage when self-hosted', () => {
+  vi.stubEnv('SELF_HOSTED', 'true');
+  auth.token = 'a-token';
+  auth.user = { id: 'user-1' };
+  const { result } = renderHook(() => useQuotaStats());
+  vi.unstubAllEnvs();
+  expect(result.current.quotas.map((q) => q.name)).toEqual(['Cloud Sync Storage']);
 });

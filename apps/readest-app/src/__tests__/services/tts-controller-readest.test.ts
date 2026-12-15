@@ -277,6 +277,42 @@ describe('voices', () => {
   });
 });
 
+// Personal fork (Nina-17/readest): nor does it start the engine, which would
+// ask the official server for its catalog every time Read Aloud opens.
+test('does not start Readest Voice when self-hosted', async () => {
+  vi.stubEnv('SELF_HOSTED', 'true');
+  try {
+    vi.mocked(TTSUtils.getPreferredClient).mockReturnValue('readest-tts');
+    await controller.init();
+    expect(readest().init).not.toHaveBeenCalled();
+    expect(readest().getAllVoices).not.toHaveBeenCalled();
+    expect(controller.ttsClient.name).toBe('edge-tts');
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+// Personal fork (Nina-17/readest): every Readest voice needs a paid plan, so a
+// self-hosted build does not list them.
+test('hides the Readest group when self-hosted', async () => {
+  vi.stubEnv('SELF_HOSTED', 'true');
+  try {
+    h.customInit = false;
+    await controller.init();
+    vi.mocked(readest().getVoices).mockResolvedValue([
+      { id: 'readest-tts', name: 'Readest Voice', voices: READEST_VOICES },
+    ]);
+    vi.mocked(controller.ttsEdgeClient.getVoices).mockResolvedValue([
+      { id: 'edge-tts', name: 'Edge TTS', voices: [] },
+    ]);
+    const groups = await controller.getVoices('en');
+    expect(groups.map((g) => g.id)).toEqual(['edge-tts']);
+    expect(h.warmup).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 describe('book language', () => {
   test('a remembered Readest choice yields to Edge for a language it has no voice for', async () => {
     vi.mocked(TTSUtils.getPreferredClient).mockReturnValue('readest-tts');

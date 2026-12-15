@@ -5,6 +5,7 @@ import { deeplProvider } from './deepl';
 import { azureProvider } from './azure';
 import { googleProvider } from './google';
 import { yandexProvider } from './yandex';
+import { hideOfficialAccount, hideOfficialServices } from '@/utils/personal';
 
 function createTranslator<T extends string>(
   name: T,
@@ -40,7 +41,15 @@ export const getTranslators = (): TranslationProvider[] => {
     .getState()
     .getAvailableTranslators()
     .map(createCustomTranslator);
-  return [...availableTranslators, ...custom];
+  // Personal fork (D-17): no DeepL, which runs on the official daily quota;
+  // Google first, so a saved 'deepl' falls back to it rather than to Bing; and
+  // on the web build, which has no sign-in, none that needs one.
+  const builtIn = hideOfficialServices()
+    ? [googleTranslator, azureTranslator, yandexTranslator].filter(
+        (t) => !(hideOfficialAccount() && t.authRequired),
+      )
+    : availableTranslators;
+  return [...builtIn, ...custom];
 };
 
 export const getTranslator = (name: TranslatorName): TranslationProvider | undefined => {

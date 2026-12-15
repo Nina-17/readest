@@ -11,6 +11,7 @@ import {
   setCachedCustomizationPurchased,
   setCachedUserPlan,
 } from '@/services/sync/cloudSyncProvider';
+import { hideOfficialServices } from '@/utils/personal';
 import { useTranslation } from './useTranslation';
 
 export const useQuotaStats = (briefName = false) => {
@@ -74,7 +75,8 @@ export const useQuotaStats = (briefName = false) => {
     // one place the plan is resolved from the JWT.
     setCachedUserPlan(profilePlan);
     setCachedCustomizationPurchased(customizationPurchased);
-    setQuotas([storageQuota, translationQuota]);
+    // The translation characters are the official DeepL quota (personal fork, D-17).
+    setQuotas(hideOfficialServices() ? [storageQuota] : [storageQuota, translationQuota]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, customizationPurchased]);
 

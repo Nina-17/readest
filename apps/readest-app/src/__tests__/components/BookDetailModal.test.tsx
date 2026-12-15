@@ -375,3 +375,20 @@ describe('BookDetailModal purge-on-delete routing', () => {
     expect(handleBookPurge).not.toHaveBeenCalled();
   });
 });
+
+// Personal fork (Nina-17/readest): sharing makes an official share link.
+it('leaves Share Book out of More Actions when self-hosted', async () => {
+  vi.stubEnv('SELF_HOSTED', 'true');
+  try {
+    render(
+      <DropdownProvider>
+        <BookDetailModal book={makeBook()} isOpen onClose={vi.fn()} />
+      </DropdownProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More Actions' }));
+    await screen.findByRole('menuitem', { name: 'Search on Goodreads' });
+    expect(screen.queryByRole('menuitem', { name: 'Share Book' })).toBeNull();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
