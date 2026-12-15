@@ -49,7 +49,7 @@
 
 验证：kaede 上匿名 `docker pull ghcr.io/nina-17/readest:0.12.26-1` 成功；临时容器只绑 127.0.0.1，`/library` 返回 200，`SELF_HOSTED=true`；前端包里官方 PostHog key（base64 和解码后）出现 0 次，上游 0.12.26 镜像里是 2 个文件；通过 SSH 隧道打开，设置菜单第一项是「Fullscreen」，没有登录、云文件传输、下载、升级。临时容器、镜像、隧道已清理，在用的 `readest-readest-1` 没动。
 
-## 第 4 步　iOS 工作流（D-09、D-10、D-11）　⏳ IPA 已出（本地构建），待实测
+## 第 4 步　iOS 工作流（D-09、D-10、D-11）　✅ 2026-12-15（IPA 本地构建）
 
 上游的 `release.yml` 里没有 iOS 构建，这一步要从头写，可能要几轮试错。
 
@@ -85,7 +85,7 @@ NEXT_PUBLIC_SELF_HOSTED=true SENTRY_DSN= CI=true pnpm tauri ios build --ci --no-
 - `$B/src` 是主仓库的 git worktree（detached）。`git checkout` 前先 `git checkout -- apps/readest-app/.env` 还原改动。
 - `$B/shim/xcrun` 只拦 `xcrun simctl list runtimes --json`：Tauri 编真机包也要求装了模拟器运行时（约 8 GB），其实用不到。
 - 本机装了：Homebrew 的 rustup、cocoapods（带 ruby）、libimobiledevice。Xcode 的 DerivedData 在内置盘（约 2 GB），编完删掉。
-- 0.12.26-8 的 IPA 已检查：没签名，包名和版本对，URL scheme、文档类型、小组件、分享扩展都在，包里找不到官方 PostHog key。待 Mason 在 LiveContainer 实测。
+- 0.12.26-8 的 IPA 已检查：没签名，包名和版本对，URL scheme、文档类型、小组件、分享扩展都在，包里找不到官方 PostHog key。Mason 在 LiveContainer 里装好能打开（数据文件夹选独立的），自述没发现问题。
 
 ## 第 5 步　同步工作流 `personal-sync.yml`（D-06、D-08、D-12）
 
