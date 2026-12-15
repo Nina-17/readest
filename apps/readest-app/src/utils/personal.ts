@@ -16,5 +16,9 @@ export const hideOfficialServices = (): boolean => isSelfHosted();
  */
 export const hideOfficialAccount = (): boolean => isSelfHosted() && isWebAppPlatform();
 
-/** Shown on the Account page in place of the official plan name. */
+/** Shown on the Account page in place of the account name and the plan name. */
+export const PERSONAL_NAME = 'Nina';
 export const PERSONAL_SIGNATURE = "Nina's Readest";
+
+/** The red of the avatar's outline, with white text (4.5:1 contrast). */
+export const PERSONAL_BADGE_COLOR = 'not-eink:bg-[#e42a1a] not-eink:text-white eink-bordered';
