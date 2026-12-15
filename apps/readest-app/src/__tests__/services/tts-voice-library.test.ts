@@ -30,10 +30,13 @@ vi.mock('@/services/tts/providers/edge', () => ({
     getAllVoices = async () => [];
   },
 }));
+const readestGetAllVoices = vi.hoisted(() =>
+  vi.fn(async () => [] as { id: string; name: string; lang: string }[]),
+);
 vi.mock('@/services/tts/providers/readest', () => ({
   ReadestVoiceProvider: class {
     label = 'Readest Voice';
-    getAllVoices = async () => [];
+    getAllVoices = readestGetAllVoices;
   },
 }));
 vi.mock('@/services/tts/providers/openaiCompatible', () => ({
@@ -82,4 +85,21 @@ describe('loadVoiceLibrary', () => {
     expect(library.languages).toEqual([]);
     expect(await library.getVoices('de')).toEqual([]);
   });
+});
+
+// Personal fork (Nina-17/readest): every Readest voice needs a paid plan, so
+// the voices page in Settings lists none and never asks for the catalog.
+test('lists no Readest Voice when self-hosted', async () => {
+  readestGetAllVoices.mockClear();
+  readestGetAllVoices.mockResolvedValue([{ id: 'r1', name: 'Ava', lang: 'en' }]);
+  vi.stubEnv('SELF_HOSTED', 'true');
+  try {
+    const library = await load({});
+    const groups = await library.getVoices('en');
+    expect(groups.map((g) => g.id)).not.toContain('readest-tts');
+    expect(readestGetAllVoices).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+    readestGetAllVoices.mockResolvedValue([]);
+  }
 });

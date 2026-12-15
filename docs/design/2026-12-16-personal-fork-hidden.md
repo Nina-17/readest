@@ -36,7 +36,7 @@ grep -rn "hideOfficialServices()\|hideOfficialAccount()" apps/readest-app/src --
 | 启动时 | 遥测（PostHog）同意弹窗 | 不发遥测 | D-04 |
 | 翻译源列表 | DeepL（官方） | 走官方服务器的每日额度。在 App 上仍可在「自定义翻译」里添加自己的 DeepL key（网页版不行：DeepL 不支持浏览器跨域请求） | D-17 |
 | 翻译源列表 | 顺序改成 Google 在最前 | 原来存的 deepl（上游默认值）会退到第一个可用的源，要让它退到 Google，不退到在 Mason 网络下返回 403 的 Bing | D-17 |
-| 朗读 → 语音列表 | 「Readest Voice」整组，引擎也不再启动 | 每个声音都要 Plus 或 Pro；不启动，就不会每次打开朗读都去请求官方语音目录 | D-17 |
+| 朗读 → 语音列表（阅读时的语音面板，和设置 → 朗读 → 语音） | 「Readest Voice」整组，引擎也不再启动 | 每个声音都要 Plus 或 Pro；不启动，就不会每次打开朗读都去请求官方语音目录 | D-17 |
 
 ## 2. 只在网页版隐藏（`hideOfficialAccount`）
 

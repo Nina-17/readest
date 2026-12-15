@@ -5,6 +5,7 @@ import {
   CUSTOM_TTS_PROVIDER_ID,
   OpenAICompatibleSpeechProvider,
 } from './providers/openaiCompatible';
+import { hideOfficialServices } from '@/utils/personal';
 import { ReadestVoiceProvider } from './providers/readest';
 import { MULTILINGUAL_LANG, type TTSVoice, type TTSVoicesGroup } from './types';
 import { groupProviderVoices as group } from './voiceGroups';
@@ -41,7 +42,8 @@ export const loadVoiceLibrary = async ({
       : null;
   const [edgeVoices, readestVoices, customVoices] = await Promise.all([
     edge.getAllVoices(),
-    readest.getAllVoices().catch(() => [] as TTSVoice[]),
+    // Every Readest voice needs a paid plan: the personal fork lists none (D-17).
+    hideOfficialServices() ? [] : readest.getAllVoices().catch(() => [] as TTSVoice[]),
     custom.getAllVoices().catch(() => [] as TTSVoice[]),
     web.init(),
     native && !native.initialized ? native.init().catch(() => false) : null,
