@@ -27,7 +27,31 @@
 import Foundation
 
 enum AppGroupBridge {
-  static let suiteName = "group.com.bilingify.readest"
+  // A sideloaded install is re-signed under another team, and SideStore
+  // renames the group to "<group>.<TEAMID>". Use the group named in the
+  // provisioning profile the bundle was installed with; App Store builds
+  // carry none and keep the original name.
+  static let suiteName = resolvedGroup("group.com.bilingify.readest")
+
+  static func resolvedGroup(_ base: String) -> String {
+    guard
+      let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+      let data = try? Data(contentsOf: url)
+    else { return base }
+    return appGroup(inProvision: data, base: base) ?? base
+  }
+
+  static func appGroup(inProvision data: Data, base: String) -> String? {
+    guard
+      let start = data.range(of: Data("<?xml".utf8)),
+      let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+      let plist = try? PropertyListSerialization.propertyList(
+        from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+      let entitlements = plist["Entitlements"] as? [String: Any],
+      let groups = entitlements["com.apple.security.application-groups"] as? [String]
+    else { return nil }
+    return groups.first { $0.hasPrefix(base) }
+  }
   static let groupsKey = "shareExtensionGroups"
   static let defaultGroupNameKey = "shareExtensionDefaultGroupName"
   static let pendingSavesKey = "shareExtensionPendingSaves"
