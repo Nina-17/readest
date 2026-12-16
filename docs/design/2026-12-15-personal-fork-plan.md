@@ -62,7 +62,7 @@
 
 - 上游把 `src-tauri/gen` 整个 gitignore，只强制提交了手调的文件，`Sources/`、图标、启动页、主 App 的 `Info.plist` 都只在作者本机。解决：`tauri ios init` 生成，再 `git checkout` 还原上游文件、拷图标，`Info.plist` 用 `.github/personal-ios-Info.plist` 补（init 不生成它）。
 - GitHub 的 Apple 芯片 runner 经常排不到（15 分钟没人接就取消）。
-- GitHub 上最新的 Xcode 是 26.6（Intel 镜像只有 26.3），`tauri-plugin-native-bridge` 的 `OnDeviceLLM.swift` 要用更新 SDK 里的 FoundationModels 接口，编不过。**所以 CI 的 iOS job 暂时 `if: false`，等 runner 有 Xcode 27 再打开。**
+- GitHub 上最新的 Xcode 是 26.6（Intel 镜像只有 26.3），`tauri-plugin-native-bridge` 的 `OnDeviceLLM.swift` 要用更新 SDK 里的 FoundationModels 接口，编不过。**所以 CI 的 iOS job 暂时 `if: false`，等 runner 有 Xcode 27 再打开。**2026-12-16 起 macOS job 也关了，安装包一律本地打（D-19）。
 
 **本地构建**（Mason 的 Mac，Xcode 27.3；大文件都在移动硬盘 Sylphy 上，0.12.26-8 就是这样出的，首次 9 分钟）：
 
@@ -88,12 +88,53 @@ NEXT_PUBLIC_SELF_HOSTED=true SENTRY_DSN= CI=true pnpm tauri ios build --ci --no-
 - 本机装了：Homebrew 的 rustup、cocoapods（带 ruby）、libimobiledevice。Xcode 的 DerivedData 在内置盘（约 2 GB），编完删掉。
 - 0.12.26-8 的 IPA 已检查：没签名，包名和版本对，URL scheme、文档类型、小组件、分享扩展都在，包里找不到官方 PostHog key。Mason 在 LiveContainer 里装好能打开（数据文件夹选独立的），自述没发现问题。
 
-## 第 5 步　同步工作流 `personal-sync.yml`（D-06、D-08、D-12）
+## 第 5 步　同步工作流 `personal-sync.yml`（D-06、D-12、D-19）　✅ 2026-12-16
 
-1. 每天定时 + 手动：取上游最新正式版本 tag；已经合入就退出。
-2. 在 Actions 里 merge 进 `main`，用部署密钥推送；推送会触发第 3、4 步。
-3. 冲突或失败时让工作流失败（GitHub 默认会发失败邮件），日志里写明冲突的文件。
-4. 验证：手动跑一次。没有新版本时应该直接退出；用一个旧 tag 做一次演练（在临时分支上）。
+原计划是每天定时同步。2026-12-16 改为**手动运行，随 kaede 月度维护一起做**（D-19）。
+
+### 工作流做什么
+
+- 只能手动触发。手动时可以填 `tag`（默认取上游最新正式版本）和 `branch`（默认 `main`，演练时填临时分支）。
+- 「正式版本」取的是上游 GitHub API 的 `releases/latest`：不含草稿和预发布，tag 必须形如 `vX.Y.Z`；没发 Release 的 tag 不会被选中。
+- 检出时用 `SYNC_DEPLOY_KEY`。只取这一个上游 tag，用 `merge-base --is-ancestor` 判断是否已经合入，已合入就成功退出。
+- 合并命令是 `git merge --no-ff`，提交者是 github-actions[bot]，提交信息为 `Merge upstream release vX.Y.Z`。推送是普通推送，不强推：如果期间分支被别人改了，推送失败，整个运行失败。推送会触发 Personal build。
+- 合并失败时：每个冲突文件写一条 `::error file=…` 注解，运行摘要里列出冲突文件和手动合并的命令，然后 `merge --abort`、让运行失败，什么都不推。
+- `personal-build.yml` 的 `paths-ignore` 包含 `.github/workflows/personal-*.yml`：只改这两个工作流的提交不占用版本号（改了构建工作流以后要构建，就手动跑 Personal build）。
+- Personal build 在 CI 上只出版本号和网页镜像。iOS job 和 macOS job 都已关掉（`if: false`），安装包在本地打（D-19）。
+
+### 月度维护里怎么分工
+
+这些写进了 kaede 仓库 `docs/kaede-plan.md` 第 22.1 节第 0 步。
+
+- **维护会话**：一开始就派一个子会话做 Readest，然后接着做其他步骤。
+  - 子会话开在维护会话自己的 kaede 文件夹里，用 `start_session`，不带 `cwd`、`use_worktree: false`。原因：Remote Control 下，带 `cwd` 开别的文件夹的会话会被拒绝。
+  - 开不了子会话时，改用后台子代理（Agent 工具）。子代理继承维护会话的权限，所以维护会话要先自己用 `request_directory` 请求本仓库和 Sylphy 上的 `readest-build` 两个文件夹。子代理中途不能问 Mason，遇到要拿主意的冲突，就把问题带回给维护会话。
+- **子会话先拿文件夹权限**：
+  1. 先用 `change_directory` 搬到本仓库，搬过去后就是一个正常的 Readest 会话。这一步在 Remote Control 下还没实测过。
+  2. 如果被拒，就用 `request_directory` 请求本仓库，用绝对路径和 `git -C` 干活，并先读 `apps/readest-app/CLAUDE.md`。
+  3. 再用 `request_directory` 请求 `/Volumes/Sylphy/Projects/readest-build`。
+  4. 不切换本仓库那份 checkout 的分支，因为里面可能有 Mason 没推的本地提交。要处理冲突时，基于 `origin/main` 用 `pnpm worktree:new` 开 worktree。
+- **子会话的任务**：
+  1. 手动运行 Personal sync。没有新的上游版本，就报告「无更新」并结束。
+  2. 有冲突就在本仓库解决，跑 `pnpm test` 和 `pnpm lint`，再推送。
+  3. 等 Personal build 打出新 tag 和网页镜像。
+  4. 检查 Sylphy 硬盘有没有挂载。挂载了，就依次跑 `TAG=<tag> bash mac-build.sh`、`ios-build.sh`、`publish.sh`，直接发布，不用问 Mason。没挂载，就报告「网页镜像已好，安装包等接硬盘后 Mason 说『打包』再打」。
+  5. 最后报回 tag。
+- **维护会话收到 tag 后**：把 kaede 的 `stacks/readest/compose.yaml` 的镜像改成 `ghcr.io/nina-17/readest:<tag>`，随部署一起验证、记录。kaede 上的改动只由维护会话做。kaede 的 Renovate 跳过这个镜像。
+- kaede 那部分要等第 7 步完成后才生效。在那之前，只做本仓库的部分。
+
+### 验证（2026-12-16，定时触发版本）
+
+- 本地先模拟了挑版本和合并两段脚本，五种情况都符合预期：取最新版本、非法 tag、已合入的旧 tag、v0.12.20 → v0.12.26 干净合并、人为制造的 `package.json` 冲突。
+- 推到 main（0f16c57a5）后，工作流已注册（Personal sync, active）。这次推送还是触发了一次 Personal build，因为提交本身改了 `personal-build.yml`，而当时它不在忽略列表里。这次运行在 version 这一步就被取消了（run 49756528011），没打 tag、没出镜像。
+- 手动运行（run 49756618465）：成功，日志写着 `Upstream v0.12.26 is already in main; nothing to do.`，合并和推送两步都跳过了。
+- 演练（run 49756798636）：临时分支 `drill/personal-sync` 建在 v0.12.20 上，手动运行时填 `tag=v0.12.26`。结果：生成了合并提交 d58306ec9，树和 v0.12.26 完全一致，其中改了 13 个上游工作流文件；部署密钥推送成功；推送没有触发其他工作流。演练后临时分支已删除。
+- 冲突时的行为只在本地模拟验证过，没有在 Actions 上实跑。
+- 改成手动以后只去掉了定时触发，合并和推送部分没动。
+
+### 顺手修的
+
+0.12.26-21 的 Release 里，`Readest-0.12.26-21-macos-arm64.zip` 在 06:37 UTC 被 CI 的 macOS job 覆盖了（本地发布在 06:16）。已用 `gh release upload --clobber` 把本地版传回去。核对：下载回来的 sha256 和本地文件一致，`CFBundleShortVersionString` 是 0.12.26-21。
 
 ## 第 6 步　停用上游工作流（D-07）✅（随第 3 步完成）
 

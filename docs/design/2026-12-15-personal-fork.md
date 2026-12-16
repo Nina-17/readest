@@ -132,7 +132,7 @@ Mason fork 了 readest/readest（github.com/Nina-17/readest），只给自己用
 ### D-08 上游新版本自动合并
 <议题 #5/#6 · 2026-12-15 · 决定者：用户>
 
-- **结论**：fork 专用的同步工作流定时检查上游最新正式版本，开 PR 把 tag merge 进 main；能干净合并且构建通过就自动合并；有冲突或构建失败时通知 Mason。（做法已由 D-12 修改：不走 PR，直接合并推送。）
+- **结论**：fork 专用的同步工作流定时检查上游最新正式版本，开 PR 把 tag merge 进 main；能干净合并且构建通过就自动合并；有冲突或构建失败时通知 Mason。（做法已由 D-12 修改：不走 PR，直接合并推送；D-19 又改为随 kaede 月度维护手动运行。）
 - **理由**：Mason 不想每月点 5 次；自动合并不等于自动上线，kaede 仍由 Renovate/月度维护决定何时升级。
 - **影响**：通知渠道在实施时定（GitHub 通知邮件即可，或者 Bark）。
 
@@ -327,6 +327,24 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 - **发布流程**：`TAG=<tag> bash mac-build.sh`、`ios-build.sh`、`publish.sh`（都在 Sylphy 的 `readest-build/scripts/`）。`publish.sh` 没有 Release 时会建一个，说明取上一版以来 main 的 first-parent 提交标题。最新的 Release 必须带 `latest.json` 和 `source.json`。
 - **顺手**：fork 里停用了上游的「Release Readest」工作流（每次发 Release 都会触发并失败）。
 
+### D-19 跟上游改为随 kaede 月度维护；安装包本地打，CI 只出镜像
+<2026-12-16 · 决定者：用户>
+
+- **起因**：第 5 步原本做的是每天定时同步。Mason 复查后不要每天同步。另外两个问题：GitHub 上编不了 iOS，因为 runner 的 Xcode 太旧（第 4 步）；Mac 构建经常等不到 runner，15 分钟后被取消。而且 CI 打的 Mac 包关了更新、没有更新签名，还会覆盖本地发布的同名 zip（0.12.26-21 就被覆盖了，已传回本地版）。
+- **结论**：
+  1. `personal-sync.yml` 去掉定时，只能手动运行，在 kaede 每月 8 号的月度维护里跑。
+  2. 维护会话一开始就派一个子会话做 Readest，自己接着做其他步骤。
+     - 子会话开在 kaede 文件夹里：`start_session` 不带 `cwd`，`use_worktree: false`。
+     - 子会话先用 `change_directory` 搬到本仓库。不行的话，用 `request_directory` 请求本仓库，并用绝对路径干活。然后再请求 Sylphy 上的 `readest-build`。
+     - 开不了子会话时，改用后台子代理。派之前，维护会话先替它请求这两个文件夹。子代理遇到要拿主意的冲突，就带回给维护会话。
+  3. 子会话的工作：同步；有冲突就解决、跑测试再推；等新 tag 和网页镜像；如果 Sylphy 挂着，就本地打 Mac 和 iOS 包并直接发布，**不用问 Mason**（Mac 版能在 App 内一键更新）；最后报回 tag。Sylphy 没挂载时，只报告镜像已好，等 Mason 说「打包」再打。
+  4. 维护会话拿到 tag 后改 kaede 的 compose 镜像，随部署验证、记录。kaede 的 Renovate 跳过 `ghcr.io/nina-17/readest`：它不认 `<版本>-<序号>` 这种版本号，14 天规则也会拦住当月刚构建的镜像。
+  5. `personal-build.yml` 在 CI 上只留 version 和 web 两个 job，iOS 和 macOS 两个 job 都是 `if: false`；`personal-*.yml` 加进 `paths-ignore`。
+- **理由**：
+  - **派子会话的方法**（2026-12-16 实测）：月度维护常在 Remote Control 下做。这时 `start_session` 带 `cwd` 去开别的文件夹的会话会被拒绝，所以子会话只能开在 kaede 文件夹里。在 kaede 文件夹里的会话，改工作目录以外的文件默认要逐个批准，所以要先拿 Readest 文件夹的权限。`request_directory` 在 Remote Control 下请求文件夹，是立即批准的。`change_directory` 还没实测，第一次月度维护时确认。
+  - **节奏**：每月一次和 kaede 升级的节奏对得上，也不会每天收失败邮件；上游大约每月发几个版本，晚几天不影响。本地包带更新签名，能一键更新，CI 包反而会把它覆盖。发布不再问 Mason，是因为 Mac 版已经能在 App 内一键更新。
+- **影响**：改写 D-08 的「定时检查」和 D-10 的「GitHub Actions 构建 IPA」。冲突不再靠失败邮件通知，而是在维护时当场解决。kaede 的第 22.1 节加了第 0 步「Readest」，要等计划第 7 步完成后才生效。
+
 ## 待议 / 遗留问题
 
 - [ ] Bark 告警、App 端同步还没测（来自 kaede 部署，不属于本设计）
@@ -357,9 +375,9 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 
 fork 的 `main` = 上游最新正式版本 + 个人版补丁 + fork 专用工作流。全部自动：
 
-1. **同步工作流**（fork 专用，每天）：发现上游新的正式版本 tag，在 Actions 里 merge 进 `main`，用仓库专属部署密钥推送（D-06、D-12）；有冲突或构建失败就通知 Mason，由他找 Claude 处理（D-08）。
+1. **同步工作流**（fork 专用，手动运行，随 kaede 月度维护，D-19）：取上游最新的正式版本 tag，在 Actions 里 merge 进 `main`，用仓库专属部署密钥推送（D-06、D-12）；有冲突时由月度维护派出的子会话当场解决。
 2. **网页镜像工作流**：`main` 有新提交时（D-11）只编 amd64，推 `ghcr.io/nina-17/readest:<上游版本>-<序号>`（D-07）。kaede 的 compose 锁这个版本号，由 Renovate 和月度维护决定何时升级，所以合并不等于上线。
-3. **iOS 工作流**：同一时机在 GitHub 的 macOS 机器上编未签名 IPA，发到 fork 的 Releases，tag 和镜像同号（D-10、D-11）。Mason 下载后在 LiveContainer 里覆盖安装（D-09）。
+3. **iOS 工作流**：同一时机在 GitHub 的 macOS 机器上编未签名 IPA，发到 fork 的 Releases，tag 和镜像同号（D-10、D-11）。Mason 下载后在 LiveContainer 里覆盖安装（D-09）。（2026-12-16 起改为本地打 IPA 和 Mac 包、本地发布，CI 只出镜像，见 D-19。）
 4. 上游自带的十几个工作流在 GitHub 设置里停用，不删文件（D-07）。
 
 两种构建都带 `SELF_HOSTED`，都不带 Sentry、PostHog（D-01、D-05）。
