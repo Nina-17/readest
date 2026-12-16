@@ -1,0 +1,106 @@
+# Personal fork (Nina-17/readest) only. See docs/design/2026-12-15-personal-fork.md
+# (D-06, D-08, D-12): once a day, merge upstream's latest release tag into
+# main and push it with the repository's deploy key. GITHUB_TOKEN can neither
+# push commits that touch .github/workflows/ nor trigger other workflows; the
+# deploy key does both, so the push starts Personal build. A conflict or any
+# other error fails the run, and GitHub mails the failure.
+name: Personal sync
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Upstream tag to merge (empty: latest release)'
+        required: false
+        default: ''
+      branch:
+        description: 'Branch to merge into and push (a scratch branch for drills)'
+        required: false
+        default: main
+
+concurrency:
+  group: personal-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM: readest/readest
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch || 'main' }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
+
+      - name: Pick the upstream release
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_BRANCH: ${{ inputs.branch || 'main' }}
+        run: |
+          git check-ref-format --branch "$INPUT_BRANCH" >/dev/null
+          tag=$INPUT_TAG
+          if [ -z "$tag" ]; then
+            # Latest published release: never a draft or a prerelease.
+            tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          fi
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: '$tag'"; exit 1
+          fi
+          git fetch --quiet --no-tags "https://github.com/$UPSTREAM.git" "+refs/tags/$tag:refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "branch=$INPUT_BRANCH" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "refs/tags/$tag^{commit}" HEAD; then
+            echo "Upstream \`$tag\` is already in \`$INPUT_BRANCH\`; nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "merge=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "merge=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # D-06: merge, never rebase, so main is never force-pushed.
+      - name: Merge
+        if: steps.pick.outputs.merge == 'true'
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+          BRANCH: ${{ steps.pick.outputs.branch }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          if git merge --no-ff --no-stat --no-edit -m "Merge upstream release $TAG" "refs/tags/$TAG"; then
+            git log --oneline -1
+            exit 0
+          fi
+          conflicts=$(git diff --name-only --diff-filter=U)
+          {
+            echo "### Merging upstream \`$TAG\` into \`$BRANCH\` failed"
+            if [ -n "$conflicts" ]; then
+              echo "Conflicting files:"
+              echo '```'
+              echo "$conflicts"
+              echo '```'
+            fi
+            echo "Nothing was pushed. Merge it by hand: \`git fetch upstream tag $TAG && git merge $TAG\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          for f in $conflicts; do echo "::error file=$f::Merge conflict with upstream $TAG"; done
+          echo "::error::Merging upstream $TAG into $BRANCH failed; the run summary lists the conflicting files"
+          git merge --abort || true
+          exit 1
+
+      # Plain push, never forced: if the branch moved meanwhile, the run fails.
+      - name: Push
+        if: steps.pick.outputs.merge == 'true'
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+          BRANCH: ${{ steps.pick.outputs.branch }}
+        run: |
+          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "Merged upstream \`$TAG\` into \`$BRANCH\` ($(git rev-parse --short HEAD)) and pushed." >> "$GITHUB_STEP_SUMMARY"

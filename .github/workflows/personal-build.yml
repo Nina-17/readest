@@ -7,8 +7,8 @@ name: Personal build
 on:
   push:
     branches: [main]
-    # Docs-only pushes change nothing in the build.
-    paths-ignore: ['docs/**', '**/*.md']
+    # Docs-only pushes change nothing in the build, nor does the sync workflow.
+    paths-ignore: ['docs/**', '**/*.md', '.github/workflows/personal-sync.yml']
   workflow_dispatch:
 
 concurrency:
