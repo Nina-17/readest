@@ -311,3 +311,23 @@ describe('Settings > Behavior > Annotation Tools > Quick Action', () => {
     expect(quickActions()).not.toContain('System Dictionary');
   });
 });
+
+// Personal fork: builds carry no telemetry key, so the switch does nothing.
+describe('Settings > Behavior > Privacy (personal fork)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('shows Help improve Readest in the official build', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', '');
+    vi.stubEnv('SELF_HOSTED', '');
+    render(<ControlPanel bookKey='test' onRegisterReset={() => {}} />);
+
+    expect(screen.queryByText('Help improve Readest')).not.toBeNull();
+  });
+
+  it('hides Help improve Readest when self-hosted', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+    render(<ControlPanel bookKey='test' onRegisterReset={() => {}} />);
+
+    expect(screen.queryByText('Help improve Readest')).toBeNull();
+  });
+});

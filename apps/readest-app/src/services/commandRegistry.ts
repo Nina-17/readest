@@ -9,6 +9,7 @@ import { TbSunMoon } from 'react-icons/tb';
 import { MdRefresh } from 'react-icons/md';
 import { IconType } from 'react-icons';
 import { stubTranslation as _ } from '@/utils/misc';
+import { hideOfficialServices } from '@/utils/personal';
 
 export type CommandCategory = 'settings' | 'actions' | 'navigation';
 
@@ -997,6 +998,8 @@ export const buildCommandRegistry = (options: CommandRegistryOptions): CommandIt
     createActionItem({
       id: 'action.telemetry',
       action: options.toggleTelemetry,
+      // Personal fork: builds carry no telemetry key, so the toggle does nothing.
+      isAvailable: () => !hideOfficialServices(),
     }),
   );
 

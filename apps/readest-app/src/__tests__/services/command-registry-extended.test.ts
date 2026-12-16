@@ -489,3 +489,22 @@ describe('trackCommandUsage', () => {
     expect(stored).toEqual(['action.reload']);
   });
 });
+
+// Personal fork: builds carry no telemetry key, so the toggle does nothing.
+describe('telemetry action (personal fork)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const telemetry = () =>
+    buildCommandRegistry(createMockOptions()).find((i) => i.id === 'action.telemetry')!;
+
+  it('is available in the official build', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', '');
+    vi.stubEnv('SELF_HOSTED', '');
+    expect(telemetry().isAvailable?.() ?? true).toBe(true);
+  });
+
+  it('is unavailable when self-hosted', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+    expect(telemetry().isAvailable?.() ?? true).toBe(false);
+  });
+});
