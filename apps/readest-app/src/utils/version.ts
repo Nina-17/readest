@@ -1,8 +1,10 @@
 import semver from 'semver';
 import packageJson from '../../package.json';
 
+// Personal fork: the build script sets NEXT_PUBLIC_FORK_VERSION to the release
+// tag (e.g. 0.12.26-21), so builds of one upstream version can be told apart.
 export const getAppVersion = () => {
-  return packageJson.version;
+  return process.env['NEXT_PUBLIC_FORK_VERSION'] || packageJson.version;
 };
 
 export interface ParsedUpdateVersion {

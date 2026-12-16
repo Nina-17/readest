@@ -208,3 +208,16 @@ describe('Animation style options', () => {
     expect(styleSelect().value).toBe('curl');
   });
 });
+
+// Personal fork: updates come from the fork's releases; the nightly channel is
+// the official one, so its switch is gone.
+describe('Update settings in the personal fork', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('keeps the start-up check and drops the nightly switch', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+    render(<ControlPanel bookKey='' onRegisterReset={() => {}} />);
+    expect(autoCheckSwitch()).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /^Nightly Builds/ })).toBeNull();
+  });
+});

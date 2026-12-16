@@ -22,3 +22,6 @@ export const PERSONAL_SIGNATURE = "Nina's Readest";
 
 /** The red of the avatar's outline, with white text (4.5:1 contrast). */
 export const PERSONAL_BADGE_COLOR = 'not-eink:bg-[#e42a1a] not-eink:text-white eink-bordered';
+
+/** The fork's GitHub repository: the app checks its releases for updates. */
+export const FORK_REPO = 'Nina-17/readest';

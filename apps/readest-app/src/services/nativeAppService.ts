@@ -57,6 +57,7 @@ import {
 import { galleryFileName } from '@/utils/image';
 import { copyFiles } from '@/utils/files';
 import { detectViewTransitionGroup, detectViewTransitionsAPI } from '@/utils/viewTransition';
+import { hideOfficialServices } from '@/utils/personal';
 import { useLibraryStore } from '@/store/libraryStore';
 
 import { BaseAppService } from './appService';
@@ -624,8 +625,9 @@ export class NativeAppService extends BaseAppService {
   override hasRoundedWindow = false;
   override hasSafeAreaInset = OS_TYPE === 'ios' || OS_TYPE === 'android';
   override hasHaptics = OS_TYPE === 'ios' || OS_TYPE === 'android';
+  // Personal fork: iOS checks the fork's releases and installs through SideStore.
   override hasUpdater =
-    OS_TYPE !== 'ios' &&
+    (OS_TYPE !== 'ios' || hideOfficialServices()) &&
     !process.env['NEXT_PUBLIC_DISABLE_UPDATER'] &&
     !window.__READEST_UPDATER_DISABLED;
   // orientation lock is not supported on iPad

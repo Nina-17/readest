@@ -643,3 +643,65 @@ describe('resolveNightlyUpdate — harness scenarios', () => {
     expect(r).toBeNull();
   });
 });
+
+// Personal fork: updates come from the fork's own releases, never the official
+// update host. See docs/design/2026-12-15-personal-fork.md.
+describe('personal fork updates', () => {
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  const forkRelease = (tag: string) =>
+    new Response(
+      JSON.stringify({
+        tag_name: tag,
+        html_url: `https://github.com/Nina-17/readest/releases/tag/${tag}`,
+        published_at: '2026-12-16T10:00:00Z',
+        body: '* Fix',
+        assets: [{ name: `Readest-${tag}.ipa`, browser_download_url: 'https://dl/x.ipa' }],
+      }),
+    );
+
+  test('never shows the official release notes', async () => {
+    mockAppVersion = '2.0.0';
+    setLastShownReleaseNotesVersion('1.0.0');
+    const mockFetchFn = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', mockFetchFn);
+
+    expect(await checkAppReleaseNotes(true)).toBe(false);
+    expect(await checkAppReleaseNotes(false)).toBe(false);
+    expect(mockFetchFn).not.toHaveBeenCalled();
+    expect(mockTauriFetch).not.toHaveBeenCalled();
+    expect(mockSetUpdaterWindowVisible).not.toHaveBeenCalled();
+  });
+
+  test('ignores the official nightly channel on macOS', async () => {
+    mockOsType.mockReturnValue('macos');
+    mockCheck.mockResolvedValue(null);
+
+    await checkForAppUpdates(dummyTranslate, false, 'nightly');
+
+    expect(mockCheck).toHaveBeenCalled();
+    expect(mockTauriFetch).not.toHaveBeenCalled();
+  });
+
+  test('offers a newer fork release on iOS', async () => {
+    mockOsType.mockReturnValue('ios');
+    mockAppVersion = '0.12.26-20';
+    mockTauriFetch.mockResolvedValue(forkRelease('0.12.26-21'));
+
+    expect(await checkForAppUpdates(dummyTranslate, false)).toBe(true);
+    expect(mockTauriFetch.mock.calls[0]![0]).toBe(
+      'https://api.github.com/repos/Nina-17/readest/releases/latest',
+    );
+    expect(mockSetUpdaterWindowVisible).toHaveBeenCalledWith(true, '0.12.26-21', '0.12.26-20');
+  });
+
+  test('stays quiet on iOS when the fork release is not newer', async () => {
+    mockOsType.mockReturnValue('ios');
+    mockAppVersion = '0.12.26-21';
+    mockTauriFetch.mockResolvedValue(forkRelease('0.12.26-21'));
+
+    expect(await checkForAppUpdates(dummyTranslate, false)).toBe(false);
+    expect(mockSetUpdaterWindowVisible).not.toHaveBeenCalled();
+  });
+});

@@ -314,11 +314,25 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 - **暂缓**：选 Google 翻译偶尔显示 Bing 403，原因是切换翻译源时的竞态。Mason：「先忽略，再出现再说」。
 - **清单**：所有隐藏点见 `2026-12-16-personal-fork-hidden.md`。
 
+### D-18 检查更新改查 fork 自己的 Release；「关于」页写明 fork
+<议题 #14 · 2026-12-16 · 决定者：用户>
+
+- **起因**：隐藏开关只在构建时生效，App 里没有开关。「检查更新」和启动时的更新说明连的是官方，「关于」页全是官方内容。Mason：检查更新改查自己的仓库，方便下载最新 IPA；macOS 做成一键更新。
+- **版本号**：打包脚本把 Release 号（如 `0.12.26-21`）写进 `NEXT_PUBLIC_FORK_VERSION`，`getAppVersion()` 优先用它；Mac 的 Tauri 版本号也设成它。比较用 semver：`-21 > -20`，`0.12.27-1 > 0.12.26-30`。
+- **iOS**：Mason 现在用 LiveContainer 内置的 SideStore 原生安装（不在 LiveContainer 里跑）。App 查 `api.github.com/repos/Nina-17/readest/releases/latest`，有新版弹窗，两个按钮：「用 SideStore 安装」跳 `sidestore://install?url=<IPA>`；「打开发布页面」作后备。核实过源码：LiveContainer+SideStore 的构建脚本给 LiveContainer 注册了 `sidestore` scheme，收到后转给内置 SideStore；SideStore 的 `install` 读 `url` 参数（已 URL 解码）下载安装。
+- **SideStore 源**：每个 Release 带 `source.json`，地址固定 `https://github.com/Nina-17/readest/releases/latest/download/source.json`。SideStore 会核对 IPA 的 `CFBundleShortVersionString`、`CFBundleVersion`、文件大小，且源要声明 App 的全部权限键，所以 IPA 的 `CFBundleVersion` 改成 Release 序号（21），`publish.sh` 从 IPA 里读出隐私键和权限写进源。
+- **macOS**：Tauri 自带更新器，fork 自己的签名密钥（私钥在 Mac 的 `~/.tauri/nina-readest-updater.key`，权限 600，Mason 另存一份到密码管理器）。公钥和地址 `releases/latest/download/latest.json` 在构建时用 `--config` 传入，不改源码里的官方配置。丢了私钥：已装的 App 收不到一键更新，要手动重装一次。
+- **官方更新**：自用版不再显示官方更新说明，也不走官方测试版渠道，「测试版」开关隐藏。
+- **「关于」页**：官方版权行保留，下加「Nina's Readest — a personal fork of Readest」；源代码链接改成 Nina-17/readest（网页版对外服务，AGPL 要给出改过的源码）；服务条款、隐私政策保留（App 仍用官方账号）；Discord、Reddit 入口去掉。网页版没有更新器，不显示「检查更新」按钮。
+- **发布流程**：`TAG=<tag> bash mac-build.sh`、`ios-build.sh`、`publish.sh`（都在 Sylphy 的 `readest-build/scripts/`）。`publish.sh` 没有 Release 时会建一个，说明取上一版以来 main 的 first-parent 提交标题。最新的 Release 必须带 `latest.json` 和 `source.json`。
+- **顺手**：fork 里停用了上游的「Release Readest」工作流（每次发 Release 都会触发并失败）。
+
 ## 待议 / 遗留问题
 
 - [ ] Bark 告警、App 端同步还没测（来自 kaede 部署，不属于本设计）
 - [ ] 实施时核实：App 的 `API_BASE_URL` 指向哪里（内置翻译等是否经它代理；指向 kaede 则只在 tailnet 内可用）（来自 #7）
-- [ ] 实施时核实：LiveContainer 能否订阅 AltStore 源自动提示更新；不能就从 Releases 手动下载（来自 #7）
+- [x] 实施时核实：LiveContainer 能否订阅 AltStore 源自动提示更新 → 改用 SideStore 源和 App 内检查更新（D-18）
+- [ ] D-18 实机验证：iPhone 上点「用 SideStore 安装」、SideStore 源提示更新；Mac 两个版本之间一键更新
 - [ ] 实施时核实：书封面下的云图标藏掉后，另一台设备上「WebDAV 上有、本地没有」的书怎么下载（打开时是否自动拉取）（来自 #2）
 - [ ] 上游 Actions 工作流在 fork 里停用的清单（来自 #6）
 - [ ] 官方账号实测：我们的构建能否登录官方账号、统计能否同步（D-13，实施后在 Mac 或 iPhone 上测）

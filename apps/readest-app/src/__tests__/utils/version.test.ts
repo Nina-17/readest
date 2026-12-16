@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { describe, test, expect } from 'vitest';
-import { parseUpdateVersion, isUpdateNewer } from '@/utils/version';
+import { describe, test, expect, afterEach, vi } from 'vitest';
+import { parseUpdateVersion, isUpdateNewer, getAppVersion } from '@/utils/version';
 
 describe('parseUpdateVersion', () => {
   test('parses a stable version', () => {
@@ -47,5 +47,21 @@ describe('isUpdateNewer', () => {
   ];
   test.each(cases)('isUpdateNewer(%s, %s) === %s', (candidate, current, expected) => {
     expect(isUpdateNewer(candidate, current)).toBe(expected);
+  });
+});
+
+describe('getAppVersion', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  // Personal fork: the build script stamps the release tag (e.g. 0.12.26-21),
+  // so the app can tell fork builds of one upstream version apart.
+  test('reports the fork build number when the build sets one', () => {
+    vi.stubEnv('NEXT_PUBLIC_FORK_VERSION', '0.12.26-21');
+    expect(getAppVersion()).toBe('0.12.26-21');
+  });
+
+  test('falls back to the package version', () => {
+    vi.stubEnv('NEXT_PUBLIC_FORK_VERSION', '');
+    expect(getAppVersion()).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });

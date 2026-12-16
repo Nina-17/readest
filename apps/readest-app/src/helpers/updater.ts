@@ -8,6 +8,8 @@ import { TranslationFunc } from '@/hooks/useTranslation';
 import { setUpdaterWindowVisible } from '@/components/UpdaterWindow';
 import { isTauriAppPlatform } from '@/services/environment';
 import { getAppVersion, isUpdateNewer } from '@/utils/version';
+import { hideOfficialServices } from '@/utils/personal';
+import { fetchForkRelease, isForkReleaseNewer } from '@/helpers/forkRelease';
 import {
   CHECK_UPDATE_INTERVAL_SEC,
   READEST_CHANGELOG_FILE,
@@ -159,7 +161,8 @@ export const checkForAppUpdates = async (
   const OS_TYPE = osType();
 
   try {
-    if (updateChannel === 'nightly') {
+    // Personal fork: the nightly channel is the official one.
+    if (updateChannel === 'nightly' && !hideOfficialServices()) {
       const platformKey = getNightlyPlatformKey(
         OS_TYPE,
         osArch(),
@@ -185,6 +188,12 @@ export const checkForAppUpdates = async (
         showUpdateWindow(update.version, scrollBarStyle);
       }
       return !!update;
+    } else if (OS_TYPE === 'ios' && hideOfficialServices()) {
+      // Personal fork: offer the fork's newest release, installed through SideStore.
+      const release = await fetchForkRelease(fetch);
+      const isNewer = isForkReleaseNewer(release.version, getAppVersion());
+      if (isNewer) setUpdaterWindowVisible(true, release.version, getAppVersion());
+      return isNewer;
     } else if (OS_TYPE === 'android') {
       try {
         const response = await fetch(READEST_UPDATER_FILE, { connectTimeout: 5000 });
@@ -224,6 +233,8 @@ export const getLastShownReleaseNotesVersion = () => {
 };
 
 export const checkAppReleaseNotes = async (isAutoCheck = true) => {
+  // Personal fork: the official release notes describe official builds.
+  if (hideOfficialServices()) return false;
   const currentVersion = getAppVersion();
   const lastShownVersion = getLastShownReleaseNotesVersion();
   if ((lastShownVersion && semver.gt(currentVersion, lastShownVersion)) || !isAutoCheck) {

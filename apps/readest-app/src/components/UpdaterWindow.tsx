@@ -22,6 +22,14 @@ import { getLocale } from '@/utils/misc';
 import { getAndroidPlatformKey, setLastShownReleaseNotesVersion } from '@/helpers/updater';
 import type { ResolvedNightlyUpdate } from '@/helpers/updater';
 import {
+  ForkRelease,
+  fetchForkRelease,
+  isForkReleaseNewer,
+  parseReleaseNotes,
+  sideStoreInstallUrl,
+} from '@/helpers/forkRelease';
+import { hideOfficialServices } from '@/utils/personal';
+import {
   READEST_UPDATER_FILE,
   READEST_CHANGELOG_FILE,
   READEST_UPDATER_PUBKEY,
@@ -113,6 +121,8 @@ export const UpdaterContent = ({
     lastVersion ?? searchParams?.get('lastVersion') ?? '',
   );
   const [update, setUpdate] = useState<GenericUpdate | Update | null>(null);
+  // Personal fork on iOS: the release to install through SideStore.
+  const [forkRelease, setForkRelease] = useState<ForkRelease | null>(null);
   const [changelogs, setChangelogs] = useState<Changelog[]>([]);
   const [showOriginal, setShowOriginal] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -222,6 +232,18 @@ export const UpdaterContent = ({
       });
       console.log('File downloaded to', filePath);
       if (onEvent && !finished) onEvent({ event: 'Finished' });
+    };
+    const checkForkIOSUpdate = async () => {
+      const release = await fetchForkRelease(tauriFetch);
+      if (isForkReleaseNewer(release.version, currentVersion)) {
+        setForkRelease(release);
+        setUpdate({
+          currentVersion,
+          version: release.version,
+          date: release.date,
+          body: release.body,
+        });
+      }
     };
     const checkWindowsPortableUpdate = async () => {
       if (!appService) return;
@@ -385,6 +407,8 @@ export const UpdaterContent = ({
           await checkDesktopUpdate();
         } else if (OS_TYPE === 'android') {
           await checkAndroidUpdate();
+        } else if (OS_TYPE === 'ios' && hideOfficialServices()) {
+          await checkForkIOSUpdate();
         }
       } catch (err) {
         console.error('Failed to check for updates:', err);
@@ -417,6 +441,8 @@ export const UpdaterContent = ({
 
   useEffect(() => {
     const fetchChangelogs = async (fromVersion: string): Promise<Changelog[]> => {
+      // Personal fork: the notes come from the fork release, below.
+      if (hideOfficialServices()) return [];
       try {
         const fetch = isTauriAppPlatform() ? tauriFetch : window.fetch;
         const res = await fetch(READEST_CHANGELOG_FILE);
@@ -451,7 +477,9 @@ export const UpdaterContent = ({
           {
             version: update.version,
             date: new Date(update.date).toLocaleDateString(),
-            notes: parseNumberedList(update.body ?? ''),
+            notes: hideOfficialServices()
+              ? parseReleaseNotes(update.body)
+              : parseNumberedList(update.body ?? ''),
           },
         ];
       }
@@ -599,17 +627,33 @@ export const UpdaterContent = ({
                   </div>
                 )}
 
-                <div className={clsx('card-actions', isDownloading && 'hidden sm:flex')}>
-                  <button
-                    className={clsx(
-                      'btn btn-warning text-base-100 px-6 font-bold',
-                      (!update || isDownloading) && 'btn-disabled',
+                {forkRelease ? (
+                  <div className='card-actions'>
+                    <Link href={forkRelease.pageUrl} className='btn btn-ghost eink-bordered'>
+                      {_('Open Release Page')}
+                    </Link>
+                    {forkRelease.ipaUrl && (
+                      <Link
+                        href={sideStoreInstallUrl(forkRelease.ipaUrl)}
+                        className='btn btn-contrast px-6 font-bold'
+                      >
+                        {_('Install with SideStore')}
+                      </Link>
                     )}
-                    onClick={handleDownloadInstall}
-                  >
-                    {_('DOWNLOAD & INSTALL')}
-                  </button>
-                </div>
+                  </div>
+                ) : (
+                  <div className={clsx('card-actions', isDownloading && 'hidden sm:flex')}>
+                    <button
+                      className={clsx(
+                        'btn btn-warning text-base-100 px-6 font-bold',
+                        (!update || isDownloading) && 'btn-disabled',
+                      )}
+                      onClick={handleDownloadInstall}
+                    >
+                      {_('DOWNLOAD & INSTALL')}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ) : (

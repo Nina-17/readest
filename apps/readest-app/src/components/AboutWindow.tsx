@@ -11,6 +11,7 @@ import { parseWebViewInfo } from '@/utils/ua';
 import { getAppVersion } from '@/utils/version';
 import { writeTextToClipboard } from '@/utils/clipboard';
 import { eventDispatcher } from '@/utils/event';
+import { FORK_REPO, PERSONAL_SIGNATURE, hideOfficialServices } from '@/utils/personal';
 import SupportLinks from './SupportLinks';
 import LegalLinks from './LegalLinks';
 import Dialog from './Dialog';
@@ -173,7 +174,7 @@ export const AboutWindow = () => {
               </button>
             </div>
             <div className='my-1 h-5'>
-              {!updateStatus && (
+              {!updateStatus && (appService?.hasUpdater || !hideOfficialServices()) && (
                 <button
                   className='btn btn-sm btn-primary cursor-pointer p-1 text-xs'
                   onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
@@ -204,6 +205,11 @@ export const AboutWindow = () => {
             <p className='text-neutral-content text-sm'>
               © {new Date().getFullYear()} Bilingify LLC. All rights reserved.
             </p>
+            {hideOfficialServices() && (
+              <p className='text-neutral-content text-sm'>
+                {`${PERSONAL_SIGNATURE} — a personal fork of Readest`}
+              </p>
+            )}
 
             <p className='text-neutral-content text-xs'>
               This software is licensed under the{' '}
@@ -218,7 +224,10 @@ export const AboutWindow = () => {
             </p>
             <p className='text-neutral-content text-xs'>
               Source code is available at{' '}
-              <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
+              <Link
+                href={`https://github.com/${hideOfficialServices() ? FORK_REPO : 'readest/readest'}`}
+                className='text-blue-500 underline'
+              >
                 GitHub
               </Link>
               .
@@ -226,7 +235,7 @@ export const AboutWindow = () => {
 
             <LegalLinks />
           </div>
-          <SupportLinks />
+          {!hideOfficialServices() && <SupportLinks />}
         </div>
       )}
     </Dialog>

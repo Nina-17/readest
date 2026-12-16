@@ -16,7 +16,9 @@ const {
   mockIsTauriAppPlatform,
   mockInvoke,
   mockCheckForAppUpdates,
+  mockHasUpdater,
 } = vi.hoisted(() => ({
+  mockHasUpdater: vi.fn(() => true),
   mockWriteTextToClipboard: vi.fn(async () => true),
   mockDispatch: vi.fn(),
   mockIsTauriAppPlatform: vi.fn(() => false),
@@ -30,7 +32,7 @@ vi.mock('@/hooks/useTranslation', () => ({
 }));
 
 vi.mock('@/context/EnvContext', () => ({
-  useEnv: () => ({ appService: { hasUpdater: true } }),
+  useEnv: () => ({ appService: { hasUpdater: mockHasUpdater() } }),
 }));
 
 vi.mock('@/store/settingsStore', () => ({
@@ -75,10 +77,12 @@ vi.mock('next/image', () => ({
   default: ({ alt }: { alt: string }) => <span>{alt}</span>,
 }));
 
-vi.mock('@/components/SupportLinks', () => ({ default: () => null }));
+vi.mock('@/components/SupportLinks', () => ({ default: () => <span>Community links</span> }));
 vi.mock('@/components/LegalLinks', () => ({ default: () => null }));
 vi.mock('@/components/Link', () => ({
-  default: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  default: ({ children, href }: { children: ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 vi.mock('@/components/Dialog', () => ({
   default: ({ children, onClose }: { children: ReactNode; onClose: () => void }) => (
@@ -264,5 +268,47 @@ describe('AboutWindow check update error auto-revert', () => {
     });
     expect(screen.queryByText('Error checking for updates')).toBeNull();
     expect(screen.getByRole('button', { name: 'Check Update' })).toBeTruthy();
+  });
+});
+
+// Personal fork: the About page names the fork, links to its source and drops
+// the official community links. See docs/design/2026-12-15-personal-fork.md.
+describe('AboutWindow in the personal fork', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+    mockHasUpdater.mockReturnValue(true);
+  });
+
+  it('names the fork, links to its source and hides the community links', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+    await openDialog();
+
+    expect(screen.getByText(/Bilingify LLC/)).toBeTruthy();
+    expect(screen.getByText("Nina's Readest — a personal fork of Readest")).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+      'https://github.com/Nina-17/readest',
+    );
+    expect(screen.queryByText('Community links')).toBeNull();
+  });
+
+  it('keeps the upstream page when not self-hosted', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', '');
+    vi.stubEnv('SELF_HOSTED', '');
+    await openDialog();
+
+    expect(screen.queryByText(/a personal fork of Readest/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+      'https://github.com/readest/readest',
+    );
+    expect(screen.getByText('Community links')).toBeTruthy();
+  });
+
+  it('has no Check Update button where the fork has no updater (web)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+    mockHasUpdater.mockReturnValue(false);
+    await openDialog();
+
+    expect(screen.queryByText('Check Update')).toBeNull();
   });
 });
