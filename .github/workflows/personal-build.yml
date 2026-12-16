@@ -1,14 +1,15 @@
 # Personal fork (Nina-17/readest) only. See docs/design/2026-12-15-personal-fork.md
-# (D-07, D-11): every push to main gets one build number, <app version>-<n>,
-# used for the web image tag and the release holding the unsigned iOS IPA
-# (D-09, D-10) and the ad-hoc signed macOS app.
+# (D-07, D-11, D-19): every push to main gets one build number,
+# <app version>-<n>, used for the web image tag and the release that the local
+# scripts fill with the iOS IPA and the macOS app. CI builds only the image.
 name: Personal build
 
 on:
   push:
     branches: [main]
-    # Docs-only pushes change nothing in the build, nor does the sync workflow.
-    paths-ignore: ['docs/**', '**/*.md', '.github/workflows/personal-sync.yml']
+    # Docs-only pushes change nothing in the build, nor do the personal
+    # workflows themselves (run Personal build by hand after changing it).
+    paths-ignore: ['docs/**', '**/*.md', '.github/workflows/personal-*.yml']
   workflow_dispatch:
 
 concurrency:
@@ -203,6 +204,11 @@ jobs:
   # Desktop build for Mason's Mac: Apple Silicon only, ad-hoc signed (no
   # Developer ID), in-app updater off so it never offers the official build.
   macos:
+    # Off (D-19): the Mac app is built and released locally with mac-build.sh
+    # and publish.sh, which keep the in-app updater and sign its updates. This
+    # job uploads a zip of the same name and would overwrite the local one
+    # (it did for 0.12.26-21); runners also often never start it in time.
+    if: false
     needs: version
     runs-on: macos-latest
     timeout-minutes: 90

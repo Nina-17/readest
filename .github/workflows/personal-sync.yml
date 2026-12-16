@@ -1,14 +1,12 @@
 # Personal fork (Nina-17/readest) only. See docs/design/2026-12-15-personal-fork.md
-# (D-06, D-08, D-12): once a day, merge upstream's latest release tag into
-# main and push it with the repository's deploy key. GITHUB_TOKEN can neither
-# push commits that touch .github/workflows/ nor trigger other workflows; the
-# deploy key does both, so the push starts Personal build. A conflict or any
-# other error fails the run, and GitHub mails the failure.
+# (D-06, D-12, D-19): run by hand during kaede's monthly maintenance to merge
+# upstream's latest release tag into main and push it with the repository's
+# deploy key. GITHUB_TOKEN can neither push commits that touch
+# .github/workflows/ nor trigger other workflows; the deploy key does both, so
+# the push starts Personal build. A conflict or any other error fails the run.
 name: Personal sync
 
 on:
-  schedule:
-    - cron: '23 3 * * *'
   workflow_dispatch:
     inputs:
       tag:
