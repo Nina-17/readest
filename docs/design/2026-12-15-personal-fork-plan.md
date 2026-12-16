@@ -106,11 +106,13 @@ NEXT_PUBLIC_SELF_HOSTED=true SENTRY_DSN= CI=true pnpm tauri ios build --ci --no-
 
 还没注册、因此没停用的：android-e2e、nightly、nix-update-inputs、release、try-appimage、upload-to-r2、nix-deps-check、pr-gate。它们靠定时、手动、PR 或 release 触发，push main 不会触发；fork 里的定时工作流 GitHub 默认不跑。以后若在 Actions 页面出现，再逐个 disable。
 
-## 第 7 步　kaede 切换到 fork 镜像（kaede 运维规则，需 Mason 同意）
+## 第 7 步　kaede 切换到 fork 镜像（kaede 运维规则，需 Mason 同意）　✅ 2026-12-16
 
 1. kaede 仓库 `stacks/readest/compose.yaml` 的镜像改成 `ghcr.io/nina-17/readest:<版本-序号>`；确认 Renovate 能识别 ghcr 这个包。
 2. `deploy.sh` dry-run → apply；容器 healthy、首页 200、入口已藏、WebDAV 同步正常。
 3. 更新 kaede 的 `current-state.md`、`history.md`，commit 并 push。
+
+结果：kaede 的 `stacks/readest` 换成 `ghcr.io/nina-17/readest:0.12.26-21`（kaede 仓库 d8eda29），只重建了 readest。验证通过：容器 healthy、日志无报错；`https://kaede.tail0b7483.ts.net:3003` 首页和 `/library` 返回 200；网页实际加载的 81 个脚本里有 fork 独有的字符串（`Nina's Readest`、`Nina-17/readest`），说明跑的是 fork 的包；WebDAV 未登录 PROPFIND 401、对 3003 的 CORS 预检 204；重建后 `kaede-readest-check` 成功，Kuma「Readest」收到 up 心跳。没验证：在浏览器里点开菜单亲眼看入口已藏、在 Readest 设置里实际连 WebDAV 同步（Remote Control 下内置浏览器的点击要 Mason 在电脑上批准，没人批准）；入口已藏在第 3 步用同一套代码的 0.12.26-1 看过。Renovate 不识别这个镜像，改由 kaede 月度维护第 0 步「Readest」更新版本号，Renovate 跳过它。回滚：compose 改回 `ghcr.io/readest/readest:0.12.26`（镜像还在 kaede 上）。kaede 记录已更新（kaede 仓库 5451376）。
 
 ## 收尾
 
