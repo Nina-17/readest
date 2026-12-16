@@ -245,6 +245,25 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 - `src-tauri/gen/apple` 里除了主 App 还有 ReadestWidget（小组件）、ShareExtension（分享扩展）、SentrySupport。LiveContainer 里扩展类组件大概率用不了（待议题 #7 核实）。
 - Bundle ID：`com.bilingify.readest`。
 
+### 官方账号同步改由 kaede 接管的工作量（2026-12-16，只读评估，未开工）
+
+起因：免费账号限 3 台设备（D-14）。要让设备数不受限，就把只走官方的同步改走 kaede WebDAV。等真有需要再开工，每期开工前先讨论设计。
+
+- **只走官方的类别**：账户页「账号与偏好设置」组的 10 项，即词典、背景、OPDS 目录、Audiobookshelf 服务器、翻译器、语音朗读服务、应用设置、阅读统计、生词本、凭据。书、进度、笔记、字体、书籍数据已走 WebDAV（`SyncCategoriesSection.tsx` 的 `PROVIDER_GATED_SET` 和 `LIBRARY_MEDIA_SET`）。
+- **估算**：合计新写约 2000–2500 行（含测试），分期做，每期能单独上线。建议顺序 1 → 2 → 4 → 3。
+
+| 期 | 类别 | 做法 | 规模 |
+|---|---|---|---|
+| 1 | 阅读统计 | 本地库 `statisticsDb.ts` 存逐页事件，按（书, 页, 开始时间）去重、时长取大，`applyRemoteEvents` 收远端事件，删除有标记。每台设备只写自己的文件（如 `Readest/stats/<设备编号>/<年-月>.json`），拉取时读别的设备有更新的文件。推送点和 BookOrbit、Grimmory 并列（`ReadingStatsTracker.tsx`），另有统计页拉取、朗读统计、删除和合并统计几处。历史随第一次推送整份上传 | 约 600 行 |
+| 2 | 应用设置、OPDS、ABS、翻译器、朗读服务，及词典、背景的清单 | 共用 replica 同步：逐字段 HLC 后写者胜、删除优先，合并函数 `mergeReplica` 在客户端 `libs/crdt.ts` 里就有；官方服务器只是用 `crdt_merge_replica` 存。`initReplicaSync` 接受自定义 client（push / pull / pullBatch），写一个存 WebDAV 文件的 client，每台设备一个文件 | 约 600–800 行 |
+| 3 | 词典、背景的文件本身 | 现在经 `replicaBinaryUpload.ts` 传官方存储；照字体走 WebDAV 的写法（`sync/file/fonts.ts`）改存 kaede | 约 400 行 |
+| 4 | 生词本 | 单独接口 `/api/sync/vocabulary`，合并在服务器（状态取新、例句并集），App 端要补一份合并 | 约 300 行 |
+| 不做 | 凭据 | 凭据含 WebDAV 自己的密码，先有鸡还是先有蛋；加密口令的 key 也在官方（`/api/sync/replica-keys`）。每台设备各填一次 | — |
+
+- **另要做**：replica 同步现在登录官方账号才启动（`EnvContext.tsx` 的 `initReplicaSync`，及 `useReplicaPull.ts`、`cloudSyncActivation.ts`、`syncCategories.ts` 等处的门槛），类别开关也在账户页里。不登录也能同步，要改这些门槛，开关挪到集成设置的 WebDAV 页。这是跟上游最容易冲突的部分。
+- **做完后**：可以完全不登官方账号，设备不限，网页版也同步全部内容；官方账号只剩存储额度，可再定是否藏掉。
+- **风险**：上游 replica 层改得勤，但我们只换 client 一层；上游若自己做「统计走文件同步」且格式不同，要迁移一次；WebDAV 比官方慢，统计首次全量上传较久。
+
 ### D-13 加回官方账号，只为同步阅读统计；和 WebDAV 共存
 <议题 #9 · 2026-12-15 · 决定者：用户> · 部分推翻 D-03 / D-04
 
@@ -257,7 +276,7 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 ### D-14 iPhone、iPad、Mac 登录；网页版只用 WebDAV
 <议题 #10 · 2026-12-15 · 决定者：用户>
 
-- **问题**：官方免费账号最多 3 台设备同步，服务器判定（`/api/auth/sessions` 返回是否超限），客户端绕不过。Mason 的设备是 iPhone、iPad、Mac 加 kaede 网页版，共 4 台。
+- **问题**：官方免费账号最多 3 台设备同步。登录时 App 问官方服务器（`/api/auth/sessions` 返回是否超限），超限就拦下；同步接口本身不查台数（2026-12-16 更正，原写「客户端绕不过」）。这是官方免费方案的规则，fork 不绕开它（2026-12-16，Mason 问过，Claude 拒绝）。Mason 的设备是 iPhone、iPad、Mac 加 kaede 网页版，共 4 台。
 - **候选**：A 三台 App 登录、网页只用 WebDAV / B 四台都登、开会员、kaede 加反向代理（官方 API 的 CORS 白名单只有 `web.readest.com` 和 Tauri，浏览器不能直连）/ C 换一台不登。
 - **结论**：A。Mason：网页版不常用。
 - **影响**：kaede 不用加转发；网页版（`isWebAppPlatform()`）的登录入口继续藏，否则会请求 kaede 自己而失败（Claude 默认，已告知）。
@@ -303,6 +322,7 @@ Gratis 的同步流程（`docs/branch-sync.md`）：能干净合并就直接推�
 - [ ] 实施时核实：书封面下的云图标藏掉后，另一台设备上「WebDAV 上有、本地没有」的书怎么下载（打开时是否自动拉取）（来自 #2）
 - [ ] 上游 Actions 工作流在 fork 里停用的清单（来自 #6）
 - [ ] 官方账号实测：我们的构建能否登录官方账号、统计能否同步（D-13，实施后在 Mac 或 iPhone 上测）
+- [ ] 官方账号同步改由 kaede 接管（2026-12-16 只评估，等需要时再做）：见调研笔记「官方账号同步改由 kaede 接管的工作量」
 - [ ] 书库主页小改（#8，2026-12-15 推迟）。先弄清 Mason 不满意的是外观还是结构：外观用界面 CSS（可打包进构建作默认样式，所有设备生效）；结构要改组件代码
 
 ## 最终设计
