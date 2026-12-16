@@ -147,6 +147,8 @@ NEXT_PUBLIC_SELF_HOSTED=true SENTRY_DSN= CI=true pnpm tauri ios build --ci --no-
 
 还没注册、因此没停用的：android-e2e、nightly、nix-update-inputs、release、try-appimage、upload-to-r2、nix-deps-check、pr-gate。它们靠定时、手动、PR 或 release 触发，push main 不会触发；fork 里的定时工作流 GitHub 默认不跑。以后若在 Actions 页面出现，再逐个 disable。
 
+2026-12-16：上游的定时工作流在 fork 里**会**按定时注册并运行（上面「默认不跑」的判断不成立）。Nightly Readest 和 Android E2E (CDP) 当天跑了起来，Nightly 因缺上游 secrets 失败；已取消那次运行并停用这两个。现在启用的只有 Personal build 和 Personal sync。
+
 ## 第 7 步　kaede 切换到 fork 镜像（kaede 运维规则，需 Mason 同意）　✅ 2026-12-16
 
 1. kaede 仓库 `stacks/readest/compose.yaml` 的镜像改成 `ghcr.io/nina-17/readest:<版本-序号>`；确认 Renovate 能识别 ghcr 这个包。
