@@ -105,6 +105,8 @@
   "Apply to This Book": "應用於此書籍",
   "Unable to fetch the translation. Try again later.": "無法獲取翻譯，請稍後再試。",
   "Check Update": "檢查更新",
+  "Open Release Page": "打開發佈頁面",
+  "Install with SideStore": "用 SideStore 安裝",
   "Already the latest version": "已經是最新版本",
   "Book Details": "書籍詳情",
   "From Local File": "從本地文件導入",
@@ -3108,7 +3110,5 @@
   "Unable to register Readest with this server. Check the server address.": "無法在此伺服器上註冊 Readest。請檢查伺服器位址。",
   "The sign-in didn’t finish. Start it again from Settings.": "登入未完成。請在設定中重新開始。",
   "Sign-in did not complete in time": "登入未在時限內完成",
-  "Updating X-Ray…": "正在更新 X-Ray…",
-  "Open Release Page": "打開發佈頁面",
-  "Install with SideStore": "用 SideStore 安裝"
+  "Updating X-Ray…": "正在更新 X-Ray…"
 }
