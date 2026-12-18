@@ -13,7 +13,9 @@ private extension ReadingGoal.RGB {
 /// Colors of one scheme, sampled from Apple Books' widgets for the orange one.
 private struct Palette {
   let title: Color
+  let icon: Color
   let soft: Color
+  let goal: Color
   let metFill: Color
   let metLetter: Color
   let pastFill: Color
@@ -56,25 +58,38 @@ struct ReadingGoalView: View {
       top: entry.coverTop, bottom: entry.coverBottom, dark: colorScheme == .dark)
   }
 
+  /// Apple Books in dark mode: grays on a dark gradient, the icon in orange.
+  private var appleDark: Bool { entry.scheme != .cover && colorScheme == .dark }
+
   private var palette: Palette {
+    if appleDark {
+      let gray = Color(red: 0.094, green: 0.094, blue: 0.098)
+      return Palette(
+        title: .white, icon: Color(red: 0.957, green: 0.675, blue: 0.278),
+        soft: Color(red: 0.824, green: 0.824, blue: 0.839),
+        goal: Color(red: 0.741, green: 0.741, blue: 0.761), metFill: .white.opacity(0.41),
+        metLetter: .black, pastFill: .white.opacity(0.22), pastLetter: gray,
+        ring: .white.opacity(0.22), progress: .white, futureLetter: .white.opacity(0.23))
+    }
     switch entry.scheme {
     case .orange:
       let cream = Color(red: 1, green: 0.992, blue: 0.8)
       let deep = Color(red: 0.63, green: 0.32, blue: 0.06)
       return Palette(
-        title: .white, soft: cream, metFill: cream.opacity(0.6),
+        title: .white, icon: .white, soft: cream, goal: cream, metFill: cream.opacity(0.6),
         metLetter: Color(red: 0.584, green: 0.408, blue: 0.141), pastFill: deep.opacity(0.3),
         pastLetter: cream.opacity(0.55), ring: cream.opacity(0.3), progress: .white,
         futureLetter: deep.opacity(0.7))
     case .cover:
       return Palette(
-        title: .white, soft: .white.opacity(0.9), metFill: .white.opacity(0.6),
+        title: .white, icon: .white, soft: .white.opacity(0.9), goal: .white.opacity(0.9),
+        metFill: .white.opacity(0.6),
         metLetter: coverColors.bottom.color, pastFill: .black.opacity(0.15),
         pastLetter: .white.opacity(0.55), ring: .white.opacity(0.3), progress: .white,
         futureLetter: .black.opacity(0.35))
     case .system:
       return Palette(
-        title: .primary, soft: .secondary, metFill: .orange, metLetter: .white,
+        title: .primary, icon: .primary, soft: .secondary, goal: .secondary, metFill: .orange, metLetter: .white,
         pastFill: .orange.opacity(0.15), pastLetter: .orange, ring: .orange.opacity(0.25),
         progress: .orange, futureLetter: .secondary)
     }
@@ -89,16 +104,23 @@ struct ReadingGoalView: View {
   }
 
   @ViewBuilder private var background: some View {
+    if appleDark {
+      LinearGradient(
+        colors: [Color(white: 0.1), .black], startPoint: .top, endPoint: .bottom)
+    } else {
+      lightBackground
+    }
+  }
+
+  @ViewBuilder private var lightBackground: some View {
     switch entry.scheme {
     case .system:
       Color(.systemBackground)
     case .orange:
       // Apple Books' orange: yellow at the top, red-orange at the bottom.
-      let dark = colorScheme == .dark ? 0.68 : 1
       LinearGradient(
         colors: [
-          Color(red: 1 * dark, green: 0.667 * dark, blue: 0.094 * dark),
-          Color(red: 0.965 * dark, green: 0.412 * dark, blue: 0.11 * dark),
+          Color(red: 1, green: 0.667, blue: 0.094), Color(red: 0.965, green: 0.412, blue: 0.11),
         ],
         startPoint: .top, endPoint: .bottom)
     case .cover:
@@ -119,6 +141,7 @@ struct ReadingGoalView: View {
   private var glyph: some View {
     Image("ReadingGoalGlyph").resizable().renderingMode(.template)
       .aspectRatio(contentMode: .fit).frame(height: Layout.iconHeight)
+      .foregroundStyle(palette.icon)
   }
 
   private func header(_ title: LocalizedStringKey) -> some View {
@@ -189,7 +212,7 @@ struct ReadingGoalView: View {
       }
       HStack(spacing: 5) {
         GoalRing(progress: todayProgress, size: 12, ring: palette.ring, color: palette.progress)
-        goalText.font(.system(size: 11)).foregroundStyle(palette.soft)
+        goalText.font(.system(size: 11)).foregroundStyle(palette.goal)
       }
       .frame(height: 20)
       .padding(.bottom, 12.4)
@@ -229,7 +252,7 @@ struct ReadingGoalView: View {
       }
       .frame(height: 30)
       .padding(.top, 15)
-      goalText.font(.system(size: 13)).foregroundStyle(palette.soft)
+      goalText.font(.system(size: 13)).foregroundStyle(palette.goal)
         .frame(maxWidth: .infinity).frame(height: 20)
         .padding(.top, 6.4)
     }
