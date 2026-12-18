@@ -30,5 +30,8 @@ struct ReadingWidgetEntryView: View {
 
 @main
 struct ReadestWidgetBundle: WidgetBundle {
-  var body: some Widget { ReadingWidget() }
+  var body: some Widget {
+    ReadingWidget()
+    if #available(iOS 17.0, *) { ReadingGoalWidget() }  // personal fork
+  }
 }
