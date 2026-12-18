@@ -2265,6 +2265,7 @@ class NativeBridgePlugin: Plugin {
         sectionTitle: args.sectionTitle,
         emptyTitle: args.emptyTitle
       )
+      if let days = args.dailySeconds { ReadingStatsWriter.write(days) }  // personal fork
       ReadingWidgetWriter.write(snapshot: snapshot)
       invoke.resolve()
     }
@@ -2642,6 +2643,7 @@ struct UpdateReadingWidgetRequestArgs: Decodable {
   let items: [UpdateReadingWidgetItemArgs]
   let sectionTitle: String
   let emptyTitle: String
+  let dailySeconds: [DailySecondsArgs]?  // personal fork
 }
 
 struct CaptureWebviewRegionArgs: Decodable {

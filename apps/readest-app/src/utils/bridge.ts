@@ -596,6 +596,8 @@ export interface UpdateBookshelfWidgetRequest {
   sectionTitle: string;
   emptyTitle: string;
   tts?: BookshelfWidgetTts;
+  /** iOS, personal fork: seconds read on each recent local day, for the reading-goal widget. */
+  dailySeconds?: { date: string; seconds: number }[];
 }
 
 /** `failed` counts tiles whose cover was missing or unusable (0 on iOS/desktop). */

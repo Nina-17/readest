@@ -24,6 +24,7 @@ import { resolveBookshelfGroupBy } from '@/services/bookshelves/grouping';
 import { presentBookshelf } from '@/services/bookshelves/presentation';
 import { getGlobalBookshelfSort, resolveBookshelfSort } from '@/services/bookshelves/sorting';
 import { readBookshelves } from '@/services/bookshelves/state';
+import { loadRecentDailySeconds } from '@/services/widget/readingWidgetStats';
 
 type Translate = (key: string) => string;
 
@@ -202,6 +203,7 @@ const refreshBookshelfWidgetImpl = async (
   const { settings } = useSettingsStore.getState();
 
   let targets: BookshelfWidgetInstance[];
+  let dailySeconds: UpdateBookshelfWidgetRequest['dailySeconds'];
   if (appService.isAndroidApp) {
     // Published even with no widget placed: the configure screen reads it.
     const catalog = buildBookshelfWidgetCatalog(settings, _);
@@ -223,6 +225,7 @@ const refreshBookshelfWidgetImpl = async (
   } else {
     // iOS has no configurable widget yet: one default snapshot.
     targets = [{ appWidgetId: 0, ...DEFAULT_WIDGET }];
+    dailySeconds = await loadRecentDailySeconds(appService);
   }
   for (const id of lastPublished.keys()) {
     if (!targets.some((target) => target.appWidgetId === id)) lastPublished.delete(id);
@@ -245,7 +248,11 @@ const refreshBookshelfWidgetImpl = async (
         target,
         { settings, appService, _, emptyTitle, playback, booksDir },
       );
-      const request = { ...snapshot, appWidgetId: target.appWidgetId };
+      const request = {
+        ...snapshot,
+        appWidgetId: target.appWidgetId,
+        ...(dailySeconds && { dailySeconds }),
+      };
       const fingerprint = JSON.stringify(request);
       if (lastPublished.get(target.appWidgetId) === fingerprint) return;
       try {

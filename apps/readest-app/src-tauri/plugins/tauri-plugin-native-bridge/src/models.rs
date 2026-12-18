@@ -709,6 +709,16 @@ pub struct UpdateBookshelfWidgetRequest {
     pub empty_title: String,
     #[serde(default)]
     pub tts: Option<BookshelfWidgetTts>,
+    /// iOS, personal fork: seconds read on each recent local day, for the reading-goal widget.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub daily_seconds: Option<Vec<DailySeconds>>,
+}
+
+/// Personal fork: seconds read on one local day ("YYYY-MM-DD").
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct DailySeconds {
+    pub date: String,
+    pub seconds: u32,
 }
 
 /// One grid tile: a book, or a group of books (a mosaic of their covers).
@@ -1189,5 +1199,42 @@ mod tests {
         assert_eq!(forwarded["learnMode"], Value::Bool(true));
         assert_eq!(forwarded["pageTurnerKeys"], Value::Null);
         assert_eq!(forwarded["volumeKeys"], Value::Null);
+    }
+}
+
+// Personal fork: the iOS reading-goal widget's daily seconds ride on this request.
+#[cfg(test)]
+mod daily_seconds_tests {
+    use super::UpdateBookshelfWidgetRequest;
+    use serde_json::json;
+
+    fn request(extra: serde_json::Value) -> serde_json::Value {
+        let mut payload = json!({
+            "appWidgetId": 0,
+            "shelfId": "recent",
+            "items": [],
+            "sectionTitle": "Recently read",
+            "emptyTitle": "Your books will appear here",
+        });
+        payload
+            .as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        payload
+    }
+
+    #[test]
+    fn forwards_daily_seconds_to_ios() {
+        let days = json!([{ "date": "2026-12-18", "seconds": 120 }]);
+        let parsed: UpdateBookshelfWidgetRequest =
+            serde_json::from_value(request(json!({ "dailySeconds": days }))).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap()["dailySeconds"], days);
+    }
+
+    #[test]
+    fn parses_a_request_without_daily_seconds() {
+        let parsed: Result<UpdateBookshelfWidgetRequest, _> =
+            serde_json::from_value(request(json!({})));
+        assert!(parsed.is_ok());
     }
 }
