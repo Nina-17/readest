@@ -105,8 +105,14 @@ struct ReadingGoalView: View {
 
   @ViewBuilder private var background: some View {
     if appleDark {
-      LinearGradient(
-        colors: [Color(white: 0.1), .black], startPoint: .top, endPoint: .bottom)
+      // The system's dark widget gray, lighter at the top and darker at the
+      // bottom, as Apple Books draws it (so it sits level with other widgets).
+      ZStack {
+        Color(.systemBackground)
+        LinearGradient(
+          colors: [.white.opacity(0.1), .black.opacity(0.3)], startPoint: .top,
+          endPoint: .bottom)
+      }
     } else {
       lightBackground
     }
