@@ -8,9 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		09CC5CA1145D579F4A35BA86 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EF6CC501CA70CA9BBEA6F3D9 /* WidgetKit.framework */; };
+		162187AC5B7BB6F8B4FA0C8D /* ReadingGoalAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8F9A55AEDDB7B8D39B7EA32B /* ReadingGoalAssets.xcassets */; };
 		1792D73C771B1E81C35E6437 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 13DB566659AC0A0F741EBBBF /* Security.framework */; };
 		18653C7427FA61B643FB5927 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE7112678AB90D73F62180F /* CarPlaySceneDelegate.swift */; };
 		1F65F6BB7F9A5D5B84F5AC1E /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB09AA381EE87AED8151864C /* WebKit.framework */; };
+		228901D598022606A742B489 /* ReadingGoalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A967506DEB70E77C2EB162AF /* ReadingGoalWidget.swift */; };
 		283677BE23AD394BECB28EBE /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5D765B7634BFC9B2D619B82E /* MetalKit.framework */; };
 		2F73290CC16EF2B1EF671B9B /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EF6CC501CA70CA9BBEA6F3D9 /* WidgetKit.framework */; };
 		44677EC36EA80A8D960F4EAA /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = BA7D35F7E90C824A389B15DD /* Sentry */; };
@@ -22,10 +24,12 @@
 		7B3153C771891CB24D874FB8 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C29EFE86C85351F81C99F2A /* Metal.framework */; };
 		89B51D8F5E3BC00590E1DA6E /* ReadestWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BAD20961DC66C6D576E1F60B /* ReadestWidget.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9E79568218100A2569F00CEA /* SentryBootstrap.m in Sources */ = {isa = PBXBuildFile; fileRef = 683FEABC98A68296CA480126 /* SentryBootstrap.m */; };
+		A2F709CBA27834773696514B /* ReadingGoalViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDC6114C312547BB4108BA95 /* ReadingGoalViews.swift */; };
 		A3B9B497F2EC434EEEBA2235 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 1CF94262BF7499D2AD8B627D /* main.mm */; };
 		A870FB123FF2CAFB98EDCD36 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 57535F4C21FEA405C0A45945 /* CoreGraphics.framework */; };
 		AAF9140CE4DCCB761DD7E52C /* CarPlay.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7F1EE1A41EFDFC53AA8AC46 /* CarPlay.framework */; };
 		AD210F1B265493B680566A63 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A89C3EE1081B36DD033E747 /* WidgetSnapshot.swift */; };
+		B452288E675F966F1BEE757F /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 4F3DF923EA8D6C2C1CCDC135 /* Localizable.xcstrings */; };
 		BA0A7C5B168460D96FA21D6B /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB595336F6275E2B879AF397 /* ShareViewController.swift */; };
 		D4A0A4E1CB92879877D7319E /* ReadestWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60661C103F0FF9B56906D570 /* ReadestWidgetBundle.swift */; };
 		D59272888A2BFE858490838D /* ReadingWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25CB7597C040DC2E2BBAAD58 /* ReadingWidgetViews.swift */; };
@@ -36,6 +40,7 @@
 		EF4B1B9640A3E70CE3F329E9 /* ReadingWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CB13FE16F5D99107B056A7 /* ReadingWidgetProvider.swift */; };
 		F6003A5A70DA4C33BDBD838B /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 30D8E7F6023C1DF41F8BD47C /* LaunchScreen.storyboard */; };
 		FB2C2290EAFB8BA38C973E4B /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 40409827389F82307433878B /* assets */; };
+		FB53F96C5A0167F790F69EA9 /* ReadingGoal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E78000E1CA47798DA663F9 /* ReadingGoal.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,14 +101,17 @@
 		49682FE37CE0A63C42BE1590 /* GetPageContent.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = GetPageContent.js; sourceTree = "<group>"; };
 		4B62E5ED5797D06981F30B6F /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		4C4A7AE08BDD49657A0C749E /* mod.rs */ = {isa = PBXFileReference; path = mod.rs; sourceTree = "<group>"; };
+		4F3DF923EA8D6C2C1CCDC135 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		57535F4C21FEA405C0A45945 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		576303E7E1596790E0DEF8DC /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		5D765B7634BFC9B2D619B82E /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		60661C103F0FF9B56906D570 /* ReadestWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadestWidgetBundle.swift; sourceTree = "<group>"; };
 		661E6D88481643D5928A8853 /* discord_rpc.rs */ = {isa = PBXFileReference; path = discord_rpc.rs; sourceTree = "<group>"; };
 		683FEABC98A68296CA480126 /* SentryBootstrap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SentryBootstrap.m; sourceTree = "<group>"; };
+		77E78000E1CA47798DA663F9 /* ReadingGoal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingGoal.swift; sourceTree = "<group>"; };
 		7DADD61846736B0E638BF012 /* Readest_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Readest_iOS.entitlements; sourceTree = "<group>"; };
 		806FEDFF1D14FC258DA1A7A0 /* MediaPlayer.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MediaPlayer.framework; path = System/Library/Frameworks/MediaPlayer.framework; sourceTree = SDKROOT; };
+		8F9A55AEDDB7B8D39B7EA32B /* ReadingGoalAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ReadingGoalAssets.xcassets; sourceTree = "<group>"; };
 		93460D5281B9FD6211B45C72 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		983AD7B7F8D8B9BF527EF05D /* traffic_light.rs */ = {isa = PBXFileReference; path = traffic_light.rs; sourceTree = "<group>"; };
 		9AFF95DFCB4CA01100B8C075 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
@@ -115,6 +123,7 @@
 		A6F7D4232EC1A743CA6CB256 /* CarPlayBootstrap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CarPlayBootstrap.m; sourceTree = "<group>"; };
 		A7318D4877A991A1DAB79861 /* lib.rs */ = {isa = PBXFileReference; path = lib.rs; sourceTree = "<group>"; };
 		A77628B94260724841CB0C1F /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		A967506DEB70E77C2EB162AF /* ReadingGoalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingGoalWidget.swift; sourceTree = "<group>"; };
 		AA9882F143239C0055D58746 /* spawn_fresh_browser.rs */ = {isa = PBXFileReference; path = spawn_fresh_browser.rs; sourceTree = "<group>"; };
 		AF314D0DE71EED6A946E0616 /* mobi_parser.rs */ = {isa = PBXFileReference; path = mobi_parser.rs; sourceTree = "<group>"; };
 		B16A12C78C47C4990EB4A028 /* apple_auth.rs */ = {isa = PBXFileReference; path = apple_auth.rs; sourceTree = "<group>"; };
@@ -126,6 +135,7 @@
 		CB595336F6275E2B879AF397 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		D3F4A4DF56E899C9DB0B7D60 /* eink.rs */ = {isa = PBXFileReference; path = eink.rs; sourceTree = "<group>"; };
 		DAC68A4107C30410409E5506 /* Readest_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Readest_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DDC6114C312547BB4108BA95 /* ReadingGoalViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingGoalViews.swift; sourceTree = "<group>"; };
 		E4CB13FE16F5D99107B056A7 /* ReadingWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingWidgetProvider.swift; sourceTree = "<group>"; };
 		E5F4A6E57CB4895FFFBC2DE8 /* ShareExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF6CC501CA70CA9BBEA6F3D9 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
@@ -169,8 +179,13 @@
 			isa = PBXGroup;
 			children = (
 				93460D5281B9FD6211B45C72 /* Info.plist */,
+				4F3DF923EA8D6C2C1CCDC135 /* Localizable.xcstrings */,
 				C5052368822445B8F6FC0638 /* ReadestWidget.entitlements */,
 				60661C103F0FF9B56906D570 /* ReadestWidgetBundle.swift */,
+				77E78000E1CA47798DA663F9 /* ReadingGoal.swift */,
+				8F9A55AEDDB7B8D39B7EA32B /* ReadingGoalAssets.xcassets */,
+				DDC6114C312547BB4108BA95 /* ReadingGoalViews.swift */,
+				A967506DEB70E77C2EB162AF /* ReadingGoalWidget.swift */,
 				E4CB13FE16F5D99107B056A7 /* ReadingWidgetProvider.swift */,
 				25CB7597C040DC2E2BBAAD58 /* ReadingWidgetViews.swift */,
 				3A89C3EE1081B36DD033E747 /* WidgetSnapshot.swift */,
@@ -426,6 +441,7 @@
 			buildConfigurationList = 43DFFD15B0475835BBD103B6 /* Build configuration list for PBXNativeTarget "ReadestWidget" */;
 			buildPhases = (
 				7E4819FD58AA62747EA451B7 /* Sources */,
+				723E4BF3610A6DB0726DDA0A /* Resources */,
 				16A0AAF2487FC0F200E77AA7 /* Frameworks */,
 			);
 			buildRules = (
@@ -465,6 +481,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 9D615C0A1CC543EF4AE91D05;
 			minimizedProjectReferenceProxies = 1;
@@ -489,6 +506,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				50A87D22EBF9FCA46AAB9CBE /* GetPageContent.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		723E4BF3610A6DB0726DDA0A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B452288E675F966F1BEE757F /* Localizable.xcstrings in Resources */,
+				162187AC5B7BB6F8B4FA0C8D /* ReadingGoalAssets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -554,6 +580,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				D4A0A4E1CB92879877D7319E /* ReadestWidgetBundle.swift in Sources */,
+				FB53F96C5A0167F790F69EA9 /* ReadingGoal.swift in Sources */,
+				A2F709CBA27834773696514B /* ReadingGoalViews.swift in Sources */,
+				228901D598022606A742B489 /* ReadingGoalWidget.swift in Sources */,
 				EF4B1B9640A3E70CE3F329E9 /* ReadingWidgetProvider.swift in Sources */,
 				D59272888A2BFE858490838D /* ReadingWidgetViews.swift in Sources */,
 				AD210F1B265493B680566A63 /* WidgetSnapshot.swift in Sources */,
