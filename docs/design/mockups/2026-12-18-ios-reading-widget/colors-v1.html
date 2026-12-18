@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>议题 4：配色和背景</title>
+<style>
+  body { margin: 0; padding: 24px; background: #4a90e2; font: 14px -apple-system, "PingFang SC", sans-serif; color: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead, .note { opacity: .92; max-width: 780px; line-height: 1.5; }
+  .note { font-size: 13px; margin: 8px 0 0; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  .tag { display: inline-block; background: rgba(0,0,0,.35); border-radius: 6px; padding: 2px 8px; font-weight: 700; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 6px; font-size: 12px; opacity: .95; }
+  .w { width: 364px; height: 170px; border-radius: 22px; padding: 14px; box-sizing: border-box; position: relative; }
+  .hd { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; }
+  .books { display: flex; gap: 12px; margin-top: 10px; }
+  .book { display: flex; gap: 8px; flex: 1; }
+  .cover { width: 40px; height: 58px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.25); flex-shrink: 0; }
+  .c1 { background: linear-gradient(#e84d8a, #2e8b57); } .c2 { background: linear-gradient(#f5e04a, #c9c9d6); }
+  .t { font-weight: 700; font-size: 12px; line-height: 1.25; }
+  .foot { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>议题 4：配色和背景</h1>
+<p class="lead">三种配色，每种都画了浅色和深色模式下的样子。用中尺寸举例，小、大尺寸跟着用同一套配色。书和进度用的是你截图里的数据。</p>
+<div id="out"></div>
+<script>
+const schemes = [
+  { tag: 'A', name: '固定橙色渐变（照 Apple Books）', note: '浅色模式就是截图里的橙色。深色模式换成深一些的焦橙色，避免晚上太亮。不管读哪本书，颜色都一样。',
+    light: { bg: 'linear-gradient(160deg,#f7a531,#ef7d2a)', fg: '#fff', ring: '#fff', track: 'rgba(255,255,255,.3)' },
+    dark:  { bg: 'linear-gradient(160deg,#a8521c,#6e3212)', fg: '#ffe6cc', ring: '#ffb35c', track: 'rgba(255,255,255,.18)' } },
+  { tag: 'B', name: '从封面取色', note: '背景用第一本书封面的主色，换书就换颜色。下面是两本书分别在前时的样子。深色模式把同一个颜色压暗。封面颜色很浅或很花时，需要自动调深一点，保证白字看得清。',
+    light: { bg: 'linear-gradient(160deg,#3f9a6a,#2a6e4a)', fg: '#fff', ring: '#fff', track: 'rgba(255,255,255,.3)' },
+    dark:  { bg: 'linear-gradient(160deg,#245a3f,#163a28)', fg: '#e3f5ea', ring: '#8fe0b2', track: 'rgba(255,255,255,.18)' },
+    alt:   { bg: 'linear-gradient(160deg,#c9a628,#9c7d14)', fg: '#fff', ring: '#fff', track: 'rgba(255,255,255,.3)' } },
+  { tag: 'C', name: '跟随系统：浅色白底、深色黑底，强调色橙色', note: '和上游现在的小组件一样，用系统背景色，圆环和百分比用橙色。最朴素，放在任何壁纸上都不突兀，但没有 Apple Books 那种暖色的感觉。',
+    light: { bg: '#fff', fg: '#1c1c1e', ring: '#f28a2e', track: 'rgba(0,0,0,.1)', sub: '#f28a2e' },
+    dark:  { bg: '#1c1c1e', fg: '#f2f2f7', ring: '#ff9f45', track: 'rgba(255,255,255,.15)', sub: '#ff9f45' } },
+];
+const ring = (c, size) => `<svg width="${size}" height="${size}" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="${c.track}" stroke-width="4"/><circle cx="15" cy="15" r="12" fill="none" stroke="${c.ring}" stroke-width="4" stroke-dasharray="50.3 75.4" transform="rotate(-90 15 15)" stroke-linecap="round"/></svg>`;
+const widget = (c, swap) => {
+  const sub = c.sub || c.fg;
+  const b1 = `<div class="book"><div class="cover c1"></div><div><div class="t">欢迎来到实力至上主义的教室 1-10 册…</div><div class="t" style="color:${sub}">5%</div></div></div>`;
+  const b2 = `<div class="book"><div class="cover c2"></div><div><div class="t">玩乐关系 02</div><div class="t" style="color:${sub}">11%</div></div></div>`;
+  return `<div class="w" style="background:${c.bg};color:${c.fg}"><div class="hd"><span>继续</span><span>📖</span></div><div class="books">${swap ? b2 + b1 : b1 + b2}</div><div class="foot">${ring(c, 16)}距离目标还有 5 分钟</div></div>`;
+};
+document.getElementById('out').innerHTML = schemes.map(s => `
+  <h2><span class="tag">${s.tag}</span> ${s.name}</h2>
+  <div class="row">
+    <div class="col">浅色模式${widget(s.light)}</div>
+    <div class="col">深色模式${widget(s.dark)}</div>
+    ${s.alt ? `<div class="col">浅色，换成黄色封面的书在前${widget(s.alt, true)}</div>` : ''}
+  </div>
+  <p class="note">${s.note}</p>`).join('');
+</script>
+</body>
+</html>

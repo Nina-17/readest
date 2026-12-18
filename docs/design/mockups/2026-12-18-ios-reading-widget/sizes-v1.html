@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>议题 3：各尺寸显示什么</title>
+<style>
+  body { margin: 0; padding: 24px; background: #4a90e2; font: 14px -apple-system, "PingFang SC", sans-serif; color: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; opacity: .9; max-width: 760px; line-height: 1.5; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  .note { font-size: 13px; opacity: .9; margin: 8px 0 0; max-width: 760px; line-height: 1.5; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .w { border-radius: 22px; padding: 14px; box-sizing: border-box; background: linear-gradient(160deg, #f7a531, #ef7d2a); position: relative; overflow: hidden; }
+  .s { width: 170px; height: 170px; } .m { width: 364px; height: 170px; } .l { width: 364px; height: 382px; } .xl { width: 764px; height: 382px; }
+  .hd { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; }
+  .hd span:last-child { font-size: 16px; opacity: .9; }
+  .cover { border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.25); display: flex; align-items: flex-end; padding: 4px; box-sizing: border-box; font-size: 9px; line-height: 1.2; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); flex-shrink: 0; }
+  .c1 { background: linear-gradient(#e84d8a, #2e8b57); } .c2 { background: linear-gradient(#f5e04a, #c9c9d6); color: #333; text-shadow: none; } .c3 { background: linear-gradient(#5b7c99, #b08a5a); }
+  .pct { font-weight: 700; font-size: 13px; }
+  .title { font-weight: 700; font-size: 12px; line-height: 1.25; }
+  .days { display: flex; justify-content: space-between; margin-top: 8px; }
+  .ring { width: 30px; height: 30px; }
+  .goal { text-align: center; font-weight: 700; font-size: 13px; margin-top: 8px; }
+  .bar { height: 4px; background: rgba(255,255,255,.35); border-radius: 2px; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: #fff; border-radius: 2px; }
+  .tag { display: inline-block; background: rgba(0,0,0,.35); border-radius: 6px; padding: 2px 8px; font-weight: 700; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<h1>议题 3：小、中、大（以及 iPad 超大）各显示什么</h1>
+<p class="lead">这里只看<b>放什么、怎么排</b>。颜色先借用 Apple Books 的橙色，配色是议题 4，到时再定。书名和进度用的是你截图里的真实数据；圆环假设目标 15 分钟，今天读了 10 分钟。</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="r0" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="4"/></symbol>
+    <symbol id="r50" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="4"/><circle cx="15" cy="15" r="12" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="37.7 75.4" transform="rotate(-90 15 15)" stroke-linecap="round"/></symbol>
+    <symbol id="r67" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="4"/><circle cx="15" cy="15" r="12" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="50.3 75.4" transform="rotate(-90 15 15)" stroke-linecap="round"/></symbol>
+    <symbol id="r100" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#fff" stroke-width="4"/><path d="M10 15.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<h2><span class="tag">A</span> 照 Apple Books 原样（推荐）</h2>
+<div class="row">
+  <!-- small -->
+  <div class="w s">
+    <div class="cover c1" style="width:64px;height:92px">欢迎来到实力至上主义的教室</div>
+    <div style="position:absolute;left:14px;bottom:14px" class="pct">已读 5%</div>
+  </div>
+  <!-- medium -->
+  <div class="w m">
+    <div class="hd"><span>继续</span><span>📖</span></div>
+    <div style="display:flex;gap:12px;margin-top:10px">
+      <div style="display:flex;gap:8px;flex:1"><div class="cover c1" style="width:40px;height:58px"></div><div><div class="title">欢迎来到实力至上主义的教室 1-10 册…</div><div class="pct">5%</div></div></div>
+      <div style="display:flex;gap:8px;flex:1"><div class="cover c2" style="width:40px;height:58px"></div><div><div class="title">玩乐关系 02</div><div class="pct">11%</div></div></div>
+    </div>
+    <div style="position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px"><svg width="16" height="16"><use href="#r67"/></svg>距离目标还有 5 分钟</div>
+  </div>
+  <!-- large -->
+  <div class="w l">
+    <div class="hd"><span>继续</span><span>📖</span></div>
+    <div style="display:flex;justify-content:space-around;margin-top:12px">
+      <div style="display:flex;align-items:center;gap:8px"><div class="cover c1" style="width:84px;height:122px"></div><span class="pct">5%</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><div class="cover c2" style="width:84px;height:122px"></div><span class="pct">11%</span></div>
+    </div>
+    <div class="hd" style="margin-top:16px"><span>今日阅读</span><span></span></div>
+    <div class="days">
+      <svg class="ring"><use href="#r0"/></svg><svg class="ring"><use href="#r100"/></svg><svg class="ring"><use href="#r0"/></svg><svg class="ring"><use href="#r50"/></svg><svg class="ring"><use href="#r0"/></svg><svg class="ring"><use href="#r67"/></svg><svg class="ring" style="opacity:.5"><use href="#r0"/></svg>
+    </div>
+    <div class="days" style="font-size:11px;opacity:.85;padding:0 8px"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div class="goal">距离每日目标还有 5 分钟</div>
+  </div>
+</div>
+<p class="note">小：只有当前这本书。中：两本书，带书名，底部一行显示今天的进度。大：两本书的大封面，下半部分是一周七个圆环。和截图里 Apple Books 的三个一样。</p>
+
+<h2><span class="tag">B</span> 每个尺寸都带上「今日」（小尺寸也有圆环）</h2>
+<div class="row">
+  <div class="w s">
+    <div style="display:flex;gap:10px">
+      <div class="cover c1" style="width:56px;height:80px"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center"><svg width="48" height="48"><use href="#r67"/></svg><div style="font-size:11px;font-weight:700;margin-top:4px">10/15 分</div></div>
+    </div>
+    <div style="position:absolute;left:14px;bottom:14px" class="pct">已读 5%</div>
+  </div>
+  <div class="w m">
+    <div class="hd"><span>继续</span><span>📖</span></div>
+    <div style="display:flex;gap:12px;margin-top:10px">
+      <div style="display:flex;gap:8px;flex:1"><div class="cover c1" style="width:40px;height:58px"></div><div><div class="title">欢迎来到实力至上主义的教室 1-10 册…</div><div class="pct">5%</div></div></div>
+      <div style="display:flex;gap:8px;flex:1"><div class="cover c2" style="width:40px;height:58px"></div><div><div class="title">玩乐关系 02</div><div class="pct">11%</div></div></div>
+    </div>
+    <div style="position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between">
+      <svg width="18" height="18"><use href="#r0"/></svg><svg width="18" height="18"><use href="#r100"/></svg><svg width="18" height="18"><use href="#r0"/></svg><svg width="18" height="18"><use href="#r50"/></svg><svg width="18" height="18"><use href="#r0"/></svg><svg width="18" height="18"><use href="#r67"/></svg><svg width="18" height="18" style="opacity:.5"><use href="#r0"/></svg>
+    </div>
+  </div>
+</div>
+<p class="note">小尺寸塞进一个今日圆环，中尺寸底部换成一周七个小圆环。信息更多，但小尺寸会比较挤。大尺寸同 A。</p>
+
+<h2><span class="tag">X</span> iPad 超大尺寸（可选，A、B 都能加）</h2>
+<div class="row">
+  <div class="w xl">
+    <div class="hd"><span>继续</span><span>📖</span></div>
+    <div style="display:flex;gap:28px;margin-top:12px">
+      <div style="display:flex;gap:16px">
+        <div><div class="cover c1" style="width:100px;height:146px"></div><div class="title" style="width:100px;margin-top:6px">欢迎来到实力至上主义的教室…</div><div class="bar"><i style="width:5%"></i></div></div>
+        <div><div class="cover c2" style="width:100px;height:146px"></div><div class="title" style="width:100px;margin-top:6px">玩乐关系 02</div><div class="bar"><i style="width:11%"></i></div></div>
+        <div><div class="cover c3" style="width:100px;height:146px"></div><div class="title" style="width:100px;margin-top:6px">The Psychology of Humor</div><div class="bar"><i style="width:1%"></i></div></div>
+      </div>
+      <div style="flex:1">
+        <div class="hd"><span>今日阅读</span><span></span></div>
+        <div style="display:flex;justify-content:center;margin:14px 0"><svg width="110" height="110"><use href="#r67"/></svg></div>
+        <div class="goal" style="margin-top:0">今天 10 分钟 · 目标 15 分钟</div>
+        <div class="days" style="margin-top:14px"><svg class="ring"><use href="#r0"/></svg><svg class="ring"><use href="#r100"/></svg><svg class="ring"><use href="#r0"/></svg><svg class="ring"><use href="#r50"/></svg><svg class="ring"><use href="#r0"/></svg><svg class="ring"><use href="#r67"/></svg><svg class="ring" style="opacity:.5"><use href="#r0"/></svg></div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="note">只有 iPad 有这个尺寸，Apple Books 没有对应的样子，得我们自己设计。左边三本书（封面、书名、进度条），右边一个大圆环和这一周。</p>
+</body>
+</html>
