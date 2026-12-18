@@ -10,6 +10,28 @@ private extension ReadingGoal.RGB {
   var color: Color { Color(red: r, green: g, blue: b) }
 }
 
+/// Colors of one scheme, sampled from Apple Books' widgets for the orange one.
+private struct Palette {
+  let title: Color
+  let soft: Color
+  let metFill: Color
+  let metLetter: Color
+  let pastFill: Color
+  let pastLetter: Color
+  let ring: Color
+  let progress: Color
+  let futureLetter: Color
+}
+
+// Sizes in points, measured on Apple Books' widgets (Mason's iPad, 2026-12-18).
+private enum Layout {
+  static let side: CGFloat = 15.3
+  static let titleTop: CGFloat = 16.2
+  static let iconTop: CGFloat = 16
+  static let iconHeight: CGFloat = 17
+  static let headerHeight: CGFloat = 36.2
+}
+
 @available(iOS 17.0, *)
 struct ReadingGoalView: View {
   @Environment(\.widgetFamily) private var family
@@ -29,13 +51,38 @@ struct ReadingGoalView: View {
   private var minutesLeft: Int {
     ReadingGoal.minutesLeft(todaySeconds: todaySeconds, goalMinutes: entry.goalMinutes)
   }
-  /// Text and rings: white on the colored schemes, the system's colors otherwise.
-  private var ink: Color { entry.scheme == .system ? .primary : .white }
-  private var accent: Color { entry.scheme == .system ? .orange : .white }
+  private var coverColors: (top: ReadingGoal.RGB, bottom: ReadingGoal.RGB) {
+    ReadingGoal.background(
+      top: entry.coverTop, bottom: entry.coverBottom, dark: colorScheme == .dark)
+  }
+
+  private var palette: Palette {
+    switch entry.scheme {
+    case .orange:
+      let cream = Color(red: 1, green: 0.992, blue: 0.8)
+      let deep = Color(red: 0.63, green: 0.32, blue: 0.06)
+      return Palette(
+        title: .white, soft: cream, metFill: cream.opacity(0.6),
+        metLetter: Color(red: 0.584, green: 0.408, blue: 0.141), pastFill: deep.opacity(0.3),
+        pastLetter: cream.opacity(0.55), ring: cream.opacity(0.3), progress: .white,
+        futureLetter: deep.opacity(0.7))
+    case .cover:
+      return Palette(
+        title: .white, soft: .white.opacity(0.9), metFill: .white.opacity(0.6),
+        metLetter: coverColors.bottom.color, pastFill: .black.opacity(0.15),
+        pastLetter: .white.opacity(0.55), ring: .white.opacity(0.3), progress: .white,
+        futureLetter: .black.opacity(0.35))
+    case .system:
+      return Palette(
+        title: .primary, soft: .secondary, metFill: .orange, metLetter: .white,
+        pastFill: .orange.opacity(0.15), pastLetter: .orange, ring: .orange.opacity(0.25),
+        progress: .orange, futureLetter: .secondary)
+    }
+  }
 
   var body: some View {
     content
-      .foregroundStyle(ink)
+      .foregroundStyle(palette.title)
       .fontDesign(.rounded)
       .fontWeight(.bold)
       .containerBackground(for: .widget) { background }
@@ -46,16 +93,18 @@ struct ReadingGoalView: View {
     case .system:
       Color(.systemBackground)
     case .orange:
-      let dark = colorScheme == .dark
+      // Apple Books' orange: yellow at the top, red-orange at the bottom.
+      let dark = colorScheme == .dark ? 0.68 : 1
       LinearGradient(
-        colors: dark
-          ? [Color(red: 0.66, green: 0.31, blue: 0.10), Color(red: 0.48, green: 0.22, blue: 0.06)]
-          : [Color(red: 0.95, green: 0.60, blue: 0.23), Color(red: 0.88, green: 0.44, blue: 0.11)],
+        colors: [
+          Color(red: 1 * dark, green: 0.667 * dark, blue: 0.094 * dark),
+          Color(red: 0.965 * dark, green: 0.412 * dark, blue: 0.11 * dark),
+        ],
         startPoint: .top, endPoint: .bottom)
     case .cover:
-      let colors = ReadingGoal.background(average: entry.coverColor, dark: colorScheme == .dark)
       LinearGradient(
-        colors: [colors.top.color, colors.bottom.color], startPoint: .top, endPoint: .bottom)
+        colors: [coverColors.top.color, coverColors.bottom.color],
+        startPoint: .top, endPoint: .bottom)
     }
   }
 
@@ -68,15 +117,16 @@ struct ReadingGoalView: View {
   }
 
   private var glyph: some View {
-    Image("ReadingGoalGlyph").resizable().renderingMode(.template).frame(width: 30, height: 30)
+    Image("ReadingGoalGlyph").resizable().renderingMode(.template)
+      .aspectRatio(contentMode: .fit).frame(height: Layout.iconHeight)
   }
 
   private func header(_ title: LocalizedStringKey) -> some View {
-    HStack(alignment: .top) {
-      Text(title).font(.system(size: 16))
-      Spacer()
-      glyph
+    ZStack(alignment: .topLeading) {
+      Text(title).font(.system(size: 15)).frame(height: 20).padding(.top, Layout.titleTop)
+      glyph.frame(maxWidth: .infinity, alignment: .trailing).padding(.top, Layout.iconTop)
     }
+    .frame(height: Layout.headerHeight, alignment: .top)
   }
 
   private var goalText: Text {
@@ -91,25 +141,22 @@ struct ReadingGoalView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  // MARK: Small: cover and icon on top, percent and today's ring below.
+  // MARK: Small: the cover and icon on top, the percent read below.
   @ViewBuilder private var small: some View {
     if let book = books.first {
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .top) {
-          Cover(hash: book.hash, width: 58, height: 92)
-          Spacer()
-          glyph
-        }
-        Spacer(minLength: 4)
-        HStack(alignment: .center) {
-          Text("Finished \(book.percent)%").font(.system(size: 14))
-          Spacer()
-          GoalRing(progress: todayProgress, size: 20, color: accent)
-        }
+      ZStack {
+        Cover(hash: book.hash, height: 78)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          .padding(.top, 14.7).padding(.leading, Layout.side)
+        glyph.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+          .padding(.top, Layout.iconTop).padding(.trailing, Layout.side)
+        Text("Finished \(book.percent)%").font(.system(size: 11)).frame(height: 20)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+          .padding(.bottom, 8.8).padding(.leading, 16)
       }
       .widgetURL(goalBookURL(book.hash))
     } else {
-      VStack { header(""); empty }
+      VStack { header(""); empty }.padding(.horizontal, Layout.side)
     }
   }
 
@@ -120,93 +167,107 @@ struct ReadingGoalView: View {
       if books.isEmpty {
         empty
       } else {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(spacing: 0) {
           ForEach(books) { book in
             Link(destination: goalBookURL(book.hash)) {
-              HStack(alignment: .top, spacing: 8) {
-                Cover(hash: book.hash, width: 46, height: 68)
-                VStack(alignment: .leading, spacing: 2) {
-                  Text(book.title).lineLimit(3)
-                  Text("\(book.percent)%")
+              HStack(spacing: 8.8) {
+                Cover(hash: book.hash, height: 56)
+                VStack(alignment: .leading, spacing: 0) {
+                  Text(book.title).lineLimit(3).lineSpacing(-2)
+                  Text("\(book.percent)%").foregroundStyle(palette.soft)
                 }
-                .font(.system(size: 13))
-                Spacer(minLength: 0)
+                .font(.system(size: 11))
+                .padding(.trailing, 8)
               }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
           }
         }
-        .padding(.top, 8)
-        Spacer(minLength: 4)
+        .frame(height: 56)
+        .padding(.top, 44 - Layout.headerHeight)
+        Spacer(minLength: 0)
       }
-      HStack(spacing: 6) {
-        GoalRing(progress: todayProgress, size: 16, color: accent)
-        goalText.font(.system(size: 13))
+      HStack(spacing: 5) {
+        GoalRing(progress: todayProgress, size: 12, ring: palette.ring, color: palette.progress)
+        goalText.font(.system(size: 11)).foregroundStyle(palette.soft)
       }
+      .frame(height: 20)
+      .padding(.bottom, 12.4)
     }
+    .padding(.horizontal, Layout.side)
   }
 
-  // MARK: Large: two big covers, then the week of discs.
+  // MARK: Large: two covers, then the week of discs.
   private var large: some View {
     VStack(alignment: .leading, spacing: 0) {
       header("Continue")
       if books.isEmpty {
         empty
       } else {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
           ForEach(books) { book in
             Link(destination: goalBookURL(book.hash)) {
-              HStack(spacing: 10) {
-                Cover(hash: book.hash, width: 98, height: 156)
-                Text("\(book.percent)%").font(.system(size: 14))
+              HStack(spacing: 9.4) {
+                Cover(hash: book.hash, height: 132)
+                Text("\(book.percent)%").font(.system(size: 11)).foregroundStyle(palette.soft)
+                  .fixedSize()
               }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
         }
-        .padding(.top, 12)
+        .frame(height: 132)
+        .padding(.top, 47.6 - Layout.headerHeight)
       }
-      Spacer(minLength: 8)
-      Text("Today's Reading").font(.system(size: 16))
-      HStack {
+      Spacer(minLength: 0)
+      Text("Today's Reading").font(.system(size: 15)).frame(height: 20)
+      HStack(spacing: 0) {
         ForEach(week, id: \.key) { day in
-          DayDisc(day: day, ink: ink, accent: accent)
+          DayDisc(day: day, palette: palette)
           if day.key != week.last?.key { Spacer(minLength: 0) }
         }
       }
-      .padding(.top, 10)
-      goalText.font(.system(size: 14)).frame(maxWidth: .infinity).padding(.top, 12)
+      .frame(height: 30)
+      .padding(.top, 15)
+      goalText.font(.system(size: 13)).foregroundStyle(palette.soft)
+        .frame(maxWidth: .infinity).frame(height: 20)
+        .padding(.top, 6.4)
     }
+    .padding(.horizontal, Layout.side)
+    .padding(.bottom, 15.7)
   }
 }
 
+/// A cover at a fixed height, as wide as its own shape, over a soft glow of itself.
 private struct Cover: View {
   let hash: String
-  let width: CGFloat
   let height: CGFloat
   var body: some View {
-    Group {
-      if let image = WidgetSnapshotStore.coverImage(for: hash) {
-        Image(uiImage: image).resizable().fullColorInAccentedMode()
-          .aspectRatio(contentMode: .fill)
-      } else {
-        Color.white.opacity(0.2)
-      }
+    if let image = WidgetSnapshotStore.coverImage(for: hash) {
+      Image(uiImage: image).resizable().fullColorInAccentedMode()
+        .aspectRatio(contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 2.5))
+        .background {
+          Image(uiImage: image).resizable().fullColorInAccentedMode()
+            .blur(radius: 7).brightness(-0.15).opacity(0.5).offset(y: 2)
+        }
+        .frame(height: height)
+    } else {
+      RoundedRectangle(cornerRadius: 2.5).fill(.white.opacity(0.2))
+        .frame(width: height * 0.66, height: height)
     }
-    .frame(width: width, height: height)
-    .clipShape(RoundedRectangle(cornerRadius: 3))
-    .shadow(color: .black.opacity(0.25), radius: 2.5, y: 2)
   }
 }
 
 private struct GoalRing: View {
   let progress: Double
   let size: CGFloat
+  let ring: Color
   let color: Color
   var body: some View {
-    let line = size * 0.17
+    let line = size * 0.29
     ZStack {
-      Circle().stroke(color.opacity(0.3), lineWidth: line)
+      Circle().stroke(ring, lineWidth: line)
       Circle().trim(from: 0, to: progress)
         .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
         .rotationEffect(.degrees(-90))
@@ -217,45 +278,41 @@ private struct GoalRing: View {
   }
 }
 
-/// A day of the week: solid when the goal was met (its letter cut out), a
-/// progress arc around today, an empty outline for days still to come.
+/// A day of the week, as Apple Books draws it: a light disc when the goal was
+/// met, a dark disc when it wasn't, a ring around today (filling as you read),
+/// a dark ring for days still to come.
 private struct DayDisc: View {
   let day: ReadingGoal.Day
-  let ink: Color
-  let accent: Color
+  let palette: Palette
 
-  private var letter: String {
+  private var letter: Text {
     let calendar = Calendar.current
-    return calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day.date) - 1]
+    return Text(
+      calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day.date) - 1])
   }
 
   var body: some View {
     ZStack {
       switch day.kind {
       case .met:
-        ZStack {
-          Circle().fill(accent.opacity(0.85))
-          Text(letter).blendMode(.destinationOut)
-        }
-        .compositingGroup()
-        .widgetAccentable()
+        Circle().fill(palette.metFill).widgetAccentable()
+        letter.foregroundStyle(palette.metLetter)
       case .past:
-        Circle().fill(ink.opacity(0.14))
-        Text(letter)
+        Circle().fill(palette.pastFill)
+        letter.foregroundStyle(palette.pastLetter)
       case .today:
-        Circle().fill(ink.opacity(0.14)).padding(3.5)
-        Circle().stroke(ink.opacity(0.25), lineWidth: 2.5).padding(1.25)
+        Circle().stroke(palette.ring, lineWidth: 4).padding(2)
         Circle().trim(from: 0, to: day.progress)
-          .stroke(accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-          .rotationEffect(.degrees(-90)).padding(1.25)
+          .stroke(palette.progress, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+          .rotationEffect(.degrees(-90)).padding(2)
           .widgetAccentable()
-        Text(letter)
+        letter
       case .future:
-        Circle().stroke(ink.opacity(0.25), lineWidth: 1.5).padding(0.75)
-        Text(letter).opacity(0.5)
+        Circle().stroke(palette.pastFill, lineWidth: 4).padding(2)
+        letter.foregroundStyle(palette.futureLetter)
       }
     }
     .font(.system(size: 15))
-    .frame(width: 36, height: 36)
+    .frame(width: 30, height: 30)
   }
 }

@@ -37,7 +37,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "距离目标还有 %lld 分钟"
+            "value": "距离目标还有%lld分钟"
           }
         }
       }
@@ -47,7 +47,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "距离每日目标还有 %lld 分钟"
+            "value": "距离每日目标还有%lld分钟"
           }
         }
       }

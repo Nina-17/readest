@@ -79,14 +79,17 @@ enum ReadingGoal {
     calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
   }
 
-  /// A light-to-dark gradient from a cover's average color, dark enough for white text.
-  static func background(average: RGB?, dark: Bool) -> (top: RGB, bottom: RGB) {
-    var top = average ?? neutralDark
-    if top.luminance < minLuminance {
-      top = top.luminance == 0 ? RGB(r: 0.28, g: 0.28, b: 0.28) : top.scaled(1.6)
+  /// A gradient from the cover's top and bottom colors (as Apple Books does),
+  /// each kept dark enough for white text.
+  static func background(top: RGB?, bottom: RGB?, dark: Bool) -> (top: RGB, bottom: RGB) {
+    func shade(_ color: RGB?) -> RGB {
+      var c = color ?? neutralDark
+      if c.luminance < minLuminance {
+        c = c.luminance == 0 ? RGB(r: 0.28, g: 0.28, b: 0.28) : c.scaled(1.6)
+      }
+      while c.luminance > maxLuminance { c = c.scaled(0.92) }
+      return dark ? c.scaled(0.7) : c
     }
-    while top.luminance > maxLuminance { top = top.scaled(0.92) }
-    if dark { top = top.scaled(0.7) }
-    return (top, top.scaled(0.72))
+    return (shade(top), shade(bottom ?? top))
   }
 }

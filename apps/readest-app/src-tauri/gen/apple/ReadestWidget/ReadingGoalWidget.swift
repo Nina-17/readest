@@ -39,21 +39,24 @@ struct ReadingGoalEntry: TimelineEntry {
   let seconds: [String: Int]
   let goalMinutes: Int
   let scheme: GoalScheme
-  /// Average color of the first book's cover, for the cover color scheme.
-  let coverColor: ReadingGoal.RGB?
+  /// Average colors of the first book's cover, top half and bottom half, for
+  /// the cover color scheme.
+  let coverTop: ReadingGoal.RGB?
+  let coverBottom: ReadingGoal.RGB?
 }
 
 @available(iOS 17.0, *)
 struct ReadingGoalProvider: AppIntentTimelineProvider {
   func entry(_ date: Date, _ intent: ReadingGoalIntent) -> ReadingGoalEntry {
     let snapshot = WidgetSnapshotStore.load()
+    let colors = snapshot.books.first
+      .flatMap { WidgetSnapshotStore.coverImage(for: $0.hash) }
+      .flatMap(averageColors)
     return ReadingGoalEntry(
       date: date, snapshot: snapshot,
       seconds: ReadingGoal.load(from: UserDefaults(suiteName: WidgetSnapshotStore.suiteName)),
       goalMinutes: intent.goal.rawValue, scheme: intent.scheme,
-      coverColor: snapshot.books.first
-        .flatMap { WidgetSnapshotStore.coverImage(for: $0.hash) }
-        .flatMap(averageColor))
+      coverTop: colors?.top, coverBottom: colors?.bottom)
   }
 
   func placeholder(in context: Context) -> ReadingGoalEntry { entry(Date(), ReadingGoalIntent()) }
@@ -72,19 +75,23 @@ struct ReadingGoalProvider: AppIntentTimelineProvider {
   }
 }
 
-/// The cover scaled down to one pixel.
-private func averageColor(_ image: UIImage) -> ReadingGoal.RGB? {
+/// The cover scaled down to two pixels: its top half and its bottom half.
+private func averageColors(_ image: UIImage) -> (top: ReadingGoal.RGB, bottom: ReadingGoal.RGB)? {
   guard let cgImage = image.cgImage else { return nil }
-  var pixel = [UInt8](repeating: 0, count: 4)
+  var pixels = [UInt8](repeating: 0, count: 8)
   guard
     let context = CGContext(
-      data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+      data: &pixels, width: 1, height: 2, bitsPerComponent: 8, bytesPerRow: 4,
       space: CGColorSpaceCreateDeviceRGB(),
       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
   else { return nil }
   context.interpolationQuality = .medium
-  context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-  return .init(r: Double(pixel[0]) / 255, g: Double(pixel[1]) / 255, b: Double(pixel[2]) / 255)
+  context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 2))
+  // A bitmap context's first row in memory is the top of the image.
+  func rgb(_ i: Int) -> ReadingGoal.RGB {
+    .init(r: Double(pixels[i]) / 255, g: Double(pixels[i + 1]) / 255, b: Double(pixels[i + 2]) / 255)
+  }
+  return (rgb(0), rgb(4))
 }
 
 @available(iOS 17.0, *)
@@ -98,5 +105,6 @@ struct ReadingGoalWidget: Widget {
     .configurationDisplayName("Reading Goal")
     .description("Continue reading and track your daily goal.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    .contentMarginsDisabled()  // the views set Apple Books' own margins
   }
 }

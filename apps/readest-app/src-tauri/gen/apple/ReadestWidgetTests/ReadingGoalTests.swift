@@ -81,19 +81,29 @@ final class ReadingGoalTests: XCTestCase {
   }
 
   func testCoverColorIsDarkenedForWhiteText() {
-    let white = ReadingGoal.background(average: .init(r: 1, g: 1, b: 1), dark: false)
+    let white = ReadingGoal.background(top: .init(r: 1, g: 1, b: 1), bottom: nil, dark: false)
     XCTAssertLessThanOrEqual(white.top.luminance, ReadingGoal.maxLuminance + 0.001)
-    XCTAssertLessThan(white.bottom.luminance, white.top.luminance)
-    let black = ReadingGoal.background(average: .init(r: 0, g: 0, b: 0), dark: false)
+    let black = ReadingGoal.background(top: .init(r: 0, g: 0, b: 0), bottom: nil, dark: false)
     XCTAssertGreaterThanOrEqual(black.top.luminance, ReadingGoal.minLuminance - 0.001)
-    let red = ReadingGoal.background(average: .init(r: 0.9, g: 0.2, b: 0.2), dark: false)
+    let red = ReadingGoal.background(top: .init(r: 0.9, g: 0.2, b: 0.2), bottom: nil, dark: false)
     XCTAssertGreaterThan(red.top.r, red.top.g)  // keeps the hue
-    let redDark = ReadingGoal.background(average: .init(r: 0.9, g: 0.2, b: 0.2), dark: true)
+    let redDark = ReadingGoal.background(top: .init(r: 0.9, g: 0.2, b: 0.2), bottom: nil, dark: true)
     XCTAssertLessThan(redDark.top.luminance, red.top.luminance)
   }
 
+  /// Like Apple Books: the top of the gradient comes from the top of the cover,
+  /// the bottom from its bottom, each darkened on its own.
+  func testGradientTakesTheCoversTopAndBottom() {
+    let purple = ReadingGoal.RGB(r: 0.6, g: 0.5, b: 0.65)
+    let teal = ReadingGoal.RGB(r: 0.3, g: 0.6, b: 0.6)
+    let colors = ReadingGoal.background(top: purple, bottom: teal, dark: false)
+    XCTAssertGreaterThan(colors.top.b, colors.top.g)
+    XCTAssertGreaterThan(colors.bottom.g, colors.bottom.r)
+    XCTAssertLessThanOrEqual(colors.bottom.luminance, ReadingGoal.maxLuminance + 0.001)
+  }
+
   func testNoCoverFallsBackToNeutralDark() {
-    let fallback = ReadingGoal.background(average: nil, dark: false)
+    let fallback = ReadingGoal.background(top: nil, bottom: nil, dark: false)
     XCTAssertEqual(fallback.top.r, fallback.top.g, accuracy: 0.05)
     XCTAssertLessThanOrEqual(fallback.top.luminance, ReadingGoal.maxLuminance + 0.001)
   }
