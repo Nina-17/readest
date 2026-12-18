@@ -7,6 +7,7 @@ import { useBookDataStore } from '@/store/bookDataStore';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
 import { StatisticsDb } from '@/services/statistics/statisticsDb';
+import { trackStatsWrite } from '@/services/widget/readingWidgetStats';
 import { TrackerCore, type FlushedEvent } from '@/services/statistics/trackerCore';
 import {
   countReadingUnits,
@@ -340,7 +341,7 @@ export default function ReadingStatsTracker({ bookKey }: { bookKey: string }) {
         if (idleRef.current) clearTimeout(idleRef.current);
         speedTracker.reset();
         rsvpPageRef.current = null;
-        void persist(coreRef.current.onHide(nowSec()));
+        trackStatsWrite(persist(coreRef.current.onHide(nowSec())));
       } else if (!ttsPlayingRef.current && !rsvpOpenRef.current) {
         trackSpeed(getBookProgress(bookKey));
       }

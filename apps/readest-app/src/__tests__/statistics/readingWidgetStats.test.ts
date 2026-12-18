@@ -8,6 +8,7 @@ import type { AppService } from '@/types/system';
 import {
   getRecentDailySeconds,
   loadRecentDailySeconds,
+  trackStatsWrite,
 } from '@/services/widget/readingWidgetStats';
 
 // vitest.config.mts runs every test in Asia/Tokyo, so local days are not UTC days.
@@ -75,6 +76,24 @@ describe('loadRecentDailySeconds', () => {
     });
     const days = await loadRecentDailySeconds(appService, now);
     expect(days?.at(-1)).toEqual({ date: '2026-12-18', seconds: 240 });
+  });
+
+  it('waits for a stats write still in flight before reading', async () => {
+    const stats = await openStats();
+    const book = await stats.upsertBook({ bookMd5: 'a', title: 'A', authors: '' });
+    // The tracker's flush on hide and the widget publish start together.
+    trackStatsWrite(
+      new Promise<void>((resolve) => setTimeout(resolve, 20)).then(() =>
+        stats.insertPageEvent(book, {
+          page: 1,
+          startTime: unix('2026-12-18T10:00:00'),
+          duration: 90,
+          totalPages: 100,
+        }),
+      ),
+    );
+    const days = await loadRecentDailySeconds(appService, now);
+    expect(days?.at(-1)).toEqual({ date: '2026-12-18', seconds: 90 });
   });
 
   it('gives undefined when the database cannot be opened', async () => {

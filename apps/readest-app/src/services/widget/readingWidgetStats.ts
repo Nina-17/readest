@@ -23,12 +23,25 @@ export const getRecentDailySeconds = (
   });
 };
 
+const pendingWrites = new Set<Promise<unknown>>();
+
+/**
+ * The reader flushes its stats when the app is hidden, at the same moment the
+ * widget snapshot is published; the snapshot waits for that write.
+ */
+export const trackStatsWrite = (write: Promise<unknown>): void => {
+  const settled = write.catch(() => {});
+  pendingWrites.add(settled);
+  void settled.then(() => pendingWrites.delete(settled));
+};
+
 /** Reads statistics.db; undefined when it can't, so the book snapshot still goes out. */
 export const loadRecentDailySeconds = async (
   appService: AppService,
   now = new Date(),
 ): Promise<DailySeconds[] | undefined> => {
   try {
+    await Promise.all(pendingWrites);
     const db = await StatisticsDb.open(appService);
     return getRecentDailySeconds(await db.getQuarterHourDurations(), now);
   } catch (err) {
